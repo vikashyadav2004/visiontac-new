@@ -2,12 +2,12 @@ import { defineMiddleware } from 'astro:middleware'
 
 const LOCALES = ['en', 'fr']
 const DEFAULT = 'en'
-const SKIP = /^\/(api|_astro|_vercel)(\/|$)/
+const SKIP = /^\/(api|_astro|_vercel|_render|_isr)(\/|$)/
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname } = context.url
 
-  // Skip API routes, Astro/Vercel internal routes, and static files with extensions
+  // Skip API routes, Astro/Vercel internal render paths, and static files
   if (SKIP.test(pathname) || /\.[a-zA-Z0-9]+$/.test(pathname)) return next()
 
   const first = pathname.split('/')[1]
