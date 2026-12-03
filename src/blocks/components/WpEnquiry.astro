@@ -1,0 +1,82 @@
+---
+/**
+ * Contact Us "Talk to our team" block fed directly from the WordPress API
+ * response (contact_form_map): contact details, map and form copy all come
+ * from the API instead of the local site settings / i18n dictionary that
+ * src/blocks/components/EnquiryBlock.astro uses. Same markup/CSS.
+ */
+import { dict, type Lang } from '@/lib/i18n'
+import type { Any } from '@/lib/content'
+import { sectionProps } from '@/blocks/section'
+import RichText from '@/components/RichText.astro'
+import Icon from '@/components/Icon.astro'
+import EnquiryForm from '@/components/EnquiryForm.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const t = dict(lang)
+const sp = sectionProps(b.settings, { className: 'gx', id: 'enquiry' })
+const lines: string[] = b.addressLines ?? []
+const addressHtml = lines.map((l: string) => l.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br />')
+const mapHref = lines.length ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lines.join(', '))}` : ''
+
+const f = b.form
+  ? {
+      name: { label: b.form.fields.name.label, placeholder: b.form.fields.name.placeholder, required: b.form.fields.name.is_required },
+      company: { label: b.form.fields.company.label, placeholder: b.form.fields.company.placeholder, required: b.form.fields.company.is_required },
+      email: { label: b.form.fields.email.label, placeholder: b.form.fields.email.placeholder, required: b.form.fields.email.is_required },
+      phone: { label: b.form.fields.phone.label, placeholder: b.form.fields.phone.placeholder, required: b.form.fields.phone.is_required },
+      message: { label: b.form.fields.message.label, placeholder: b.form.fields.message.placeholder, required: b.form.fields.message.is_required },
+    }
+  : undefined
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <div class="ef2 rv">
+      <div class="ef2-side">
+        {b.tag ? <span class="tag">{b.tag}</span> : null}
+        {b.heading ? <h2>{b.heading}</h2> : null}
+        <RichText data={b.body} lang={lang} />
+        <ul class="cd">
+          {b.phone ? (
+            <li>
+              <Icon name="phone" />
+              <div>
+                <small>{b.phoneLabel}</small>
+                <a href={b.phoneUrl || `tel:${String(b.phone).replace(/[^\d+]/g, '')}`}>{b.phone}</a>
+              </div>
+            </li>
+          ) : null}
+          {lines.length ? (
+            <li>
+              <Icon name="pin" />
+              <div>
+                <small>{b.addressLabel}</small>
+                <a href={mapHref} target="_blank" rel="noopener noreferrer" set:html={addressHtml} />
+              </div>
+            </li>
+          ) : null}
+        </ul>
+        {b.showMap && b.mapEmbedUrl ? (
+          <div class="ef2-map">
+            <iframe title={b.addressLabel || t.visit} src={b.mapEmbedUrl} loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+        ) : null}
+      </div>
+      <div class="ef2-form">
+        <EnquiryForm
+          type="contact"
+          lang={lang}
+          t={{ form: t.form }}
+          showCompany
+          showPhone
+          fields={f}
+          submitLabel={b.form?.submitLabel}
+          sendingLabel={b.form?.sendingLabel}
+          successMessage={b.form?.successMessage}
+          errorMessage={b.form?.errorMessage}
+        />
+      </div>
+    </div>
+  </div>
+</section>

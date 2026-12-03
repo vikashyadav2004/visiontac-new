@@ -1,0 +1,36 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import RichText from '@/components/RichText.astro'
+import Icon from '@/components/Icon.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const items: Any[] = b.highlights ?? []
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w ix">
+    <div class="ix-head rv">
+      {b.tag ? <span class="tag">{b.tag}</span> : null}
+      <h2>{b.heading}</h2>
+    </div>
+    <div class="ix-body">
+      <div class="rv" style="--i:1">
+        <RichText data={b.body} lang={lang} className="rt ix-rt" />
+      </div>
+      {items.length ? (
+        <ul class="ix-hl">
+          {items.map((h: Any, i: number) => (
+            <li class="rv" style={styleToString({ '--i': i + 2 })}>
+              <Icon name={h.icon} />
+              <b>{h.title}</b>
+              <span>{h.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  </div>
+</section>

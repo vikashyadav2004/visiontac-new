@@ -1,0 +1,34 @@
+---
+/** "Add to quote" – like WooCommerce's add-to-cart button. Ported from src/components/QuoteButton.tsx. */
+export interface Props {
+  slug: string
+  name: string
+  image?: string
+  label: string
+  addedLabel: string
+  compact?: boolean
+}
+const { slug, name, image, label, addedLabel, compact } = Astro.props
+---
+{compact ? (
+  <button
+    type="button"
+    class="qb-icon"
+    data-quote-btn
+    data-slug={slug}
+    data-name={name}
+    data-image={image}
+    data-label={label}
+    data-added-label={addedLabel}
+    data-compact="true"
+    aria-label={label}
+    title={label}
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+  </button>
+) : (
+  <button type="button" class="btn mag" data-quote-btn data-slug={slug} data-name={name} data-image={image} data-label={label} data-added-label={addedLabel}>
+    {label}
+  </button>
+)}
+<script src="../scripts/quote-button.ts"></script>

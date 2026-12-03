@@ -1,0 +1,36 @@
+---
+/** Main image + thumbnails, like the WooCommerce product gallery. Ported from src/components/ProductGallery.tsx. */
+export interface Props {
+  images: { src: string; alt: string }[]
+  name: string
+}
+const { images, name } = Astro.props
+---
+{images.length === 0 ? (
+  <div class="pd-stage"></div>
+) : (
+  <div class="pd-gallery" data-gallery>
+    <div class="pd-stage">
+      <img src={images[0].src} alt={images[0].alt || name} data-gallery-stage />
+    </div>
+    {images.length > 1 ? (
+      <div class="pd-thumbs" role="tablist">
+        {images.map((im, n) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={n === 0}
+            aria-label={`${name} ${n + 1}`}
+            class={n === 0 ? 'on' : undefined}
+            data-gallery-thumb
+            data-src={im.src}
+            data-alt={im.alt || name}
+          >
+            <img src={im.src} alt="" />
+          </button>
+        ))}
+      </div>
+    ) : null}
+  </div>
+)}
+<script src="../scripts/product-gallery.ts"></script>

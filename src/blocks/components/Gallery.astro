@@ -1,0 +1,26 @@
+---
+import { mediaUrl, type Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b } = Astro.props
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} />
+    <div class="gx-gallery" style={styleToString({ '--cols': b.columns || 3 })}>
+      {(b.images ?? []).map((g: Any, i: number) => {
+        const src = mediaUrl(g.image)
+        return src ? (
+          <figure class="rv" style={styleToString({ '--i': i % 4 })}>
+            <img src={src} alt={g.image?.alternativeText ?? g.caption ?? ''} loading="lazy" />
+            {g.caption ? <figcaption>{g.caption}</figcaption> : null}
+          </figure>
+        ) : null
+      })}
+    </div>
+  </div>
+</section>

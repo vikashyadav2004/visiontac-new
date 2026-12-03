@@ -1,0 +1,25 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+import RichText from '@/components/RichText.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const cols: Any[] = b.columns ?? []
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} center />
+    <div class="gx-cols" style={styleToString({ '--cols': Math.min(Math.max(cols.length, 1), 4) })}>
+      {cols.map((c: Any, i: number) => (
+        <div class="gx-col rv" style={styleToString({ '--i': i })}>
+          {c.heading ? <h3>{c.heading}</h3> : null}
+          <RichText data={c.body} lang={lang} />
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

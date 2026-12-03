@@ -1,0 +1,93 @@
+---
+/** The blog page: featured article, category filter, article grid, events. Ported from src/components/BlogIndex.tsx. */
+import { formatDate, getEvents, getPostCategories, getPosts, mediaUrl, type Any } from '@/lib/content'
+import { dict, lh, type Lang } from '@/lib/i18n'
+import PageHero from './PageHero.astro'
+import PostCard from './PostCard.astro'
+import Contact from '@/blocks/components/Contact.astro'
+
+export interface Props { lang: Lang; category?: string }
+const { lang, category } = Astro.props
+const t = dict(lang)
+const [posts, events] = await Promise.all([getPosts(lang, { category }), getEvents(lang)])
+const cats = getPostCategories(lang)
+const current = cats.find((c) => c.slug === category)
+const [featured, ...rest] = category ? [null, ...posts] : posts
+
+const crumbs = [
+  { label: t.home, href: '/' },
+  { label: t.blog, href: current ? '/blog' : undefined },
+  ...(current ? [{ label: current.label }] : []),
+]
+---
+<PageHero lang={lang} title={current ? current.label : t.blogTitle} subtitle={current ? undefined : t.blogSubtitle} crumbs={crumbs} />
+
+<section class="gx gx-tight">
+  <div class="w">
+    <nav class="chips" aria-label={t.blog}>
+      <a href={lh(lang, '/blog')} class={!category ? 'on' : undefined} aria-current={!category ? 'page' : undefined}>
+        {t.allCategories}
+      </a>
+      {cats.map((c) => (
+        <a
+          href={lh(lang, `/blog/category/${c.slug}`)}
+          class={c.slug === category ? 'on' : undefined}
+          aria-current={c.slug === category ? 'page' : undefined}
+        >
+          {c.label}
+        </a>
+      ))}
+    </nav>
+
+    {featured ? (
+      <article class="bf rv">
+        <a class="bf-img" href={lh(lang, `/blog/${featured.slug}`)} tabindex="-1" aria-hidden="true">
+          <img src={mediaUrl(featured.image)} alt="" />
+          <span class="bf-badge">{t.featured}</span>
+        </a>
+        <div class="bf-tx">
+          <div class="po-meta">
+            <b>{featured.categoryLabel}</b>
+            <time datetime={featured.date}>{formatDate(featured.date, lang)}</time>
+            <span>{t.minRead(featured.readMinutes)}</span>
+          </div>
+          <h2><a href={lh(lang, `/blog/${featured.slug}`)}>{featured.title}</a></h2>
+          <p>{featured.excerpt}</p>
+          <a class="btn mag" href={lh(lang, `/blog/${featured.slug}`)}>{t.readMore}</a>
+        </div>
+      </article>
+    ) : null}
+
+    {rest.length ? (
+      <div class="nw">
+        {rest.map((p: Any, i: number) => <PostCard p={p} lang={lang} i={i} />)}
+      </div>
+    ) : !featured ? (
+      <p class="empty">{t.noPosts}</p>
+    ) : null}
+  </div>
+</section>
+
+{!category && events.length ? (
+  <section class="gx" id="events">
+    <div class="w">
+      <div class="hd rv">
+        <h2>{t.upcomingEvents}</h2>
+      </div>
+      <div class="ev">
+        {events.map((e: Any) => (
+          <div class="rv">
+            <b>{e.date}</b>
+            <span>{e.description}</span>
+            <i>→</i>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+) : null}
+
+<Contact
+  lang={lang}
+  b={{ heading: t.postCtaTitle, text: t.postCtaText, buttons: [{ label: t.contactUs, href: '/contact-us' }, { label: t.products, href: '/products' }] }}
+/>

@@ -1,0 +1,63 @@
+---
+/**
+ * Renders rich text written with the helpers in src/data/helpers.ts
+ * (paragraphs, headings, lists, quotes, links, bold/italic), or the
+ * equivalent nodes built by src/lib/wp.ts's richTextFromPlain() from a plain
+ * ACF text field. Ported from src/components/RichText.tsx.
+ */
+import { lh, type Lang } from '@/lib/i18n'
+import type { Any } from '@/lib/content'
+
+export interface Props {
+  data?: Any[] | null
+  lang: Lang
+  className?: string
+}
+const { data, lang, className = 'rt' } = Astro.props
+const nodes = Array.isArray(data) ? data : []
+
+function inlineHtml(n: Any): string {
+  if (n.type === 'link') {
+    const external = /^https?:\/\//.test(n.url ?? '')
+    const href = lh(lang, n.url)
+    const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : ''
+    const inner = (n.children ?? []).map(inlineHtml).join('')
+    return `<a href="${escapeAttr(href)}"${attrs}>${inner}</a>`
+  }
+  let out = escapeHtml(n.text ?? '')
+  if (n.code) out = `<code>${out}</code>`
+  if (n.bold) out = `<strong>${out}</strong>`
+  if (n.italic) out = `<em>${out}</em>`
+  if (n.underline) out = `<u>${out}</u>`
+  return `<span>${out}</span>`
+}
+
+function blockHtml(n: Any): string {
+  const kids = (n.children ?? []).map(inlineHtml).join('')
+  switch (n.type) {
+    case 'heading': {
+      const level = Math.min(Math.max(n.level ?? 2, 2), 4)
+      return `<h${level}>${kids}</h${level}>`
+    }
+    case 'list': {
+      const tag = n.format === 'ordered' ? 'ol' : 'ul'
+      const items = (n.children ?? []).map((li: Any) => `<li>${(li.children ?? []).map(inlineHtml).join('')}</li>`).join('')
+      return `<${tag}>${items}</${tag}>`
+    }
+    case 'quote':
+      return `<blockquote>${kids}</blockquote>`
+    default:
+      return `<p>${kids}</p>`
+  }
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+function escapeAttr(s: string) {
+  return escapeHtml(s).replace(/"/g, '&quot;')
+}
+
+const html = nodes.map(blockHtml).join('')
+---
+{nodes.length > 0 && <div class={className} set:html={html} />}

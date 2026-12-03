@@ -1,0 +1,26 @@
+---
+import type { Any } from '@/lib/content'
+import { lh, type Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+import Icon from '@/components/Icon.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const sp = sectionProps(b.settings, { className: 'gx gx-links' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} intro={b.intro} />
+    <div class="qk">
+      {(b.items ?? []).map((it: Any, i: number) => (
+        <a class="qk-i rv" href={lh(lang, it.href)} style={styleToString({ '--i': i })}>
+          <span class="qk-ic"><Icon name={it.icon} /></span>
+          <b>{it.title}</b>
+          <span>{it.text}</span>
+          <span class="qk-go">{it.cta}<Icon name="arrow" size={16} /></span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>

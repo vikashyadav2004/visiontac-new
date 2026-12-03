@@ -1,0 +1,30 @@
+---
+/** Local-content version: reads src/data/catalog.ts partner logos via src/lib/content.ts. */
+import { getPartners, mediaUrl, type Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b } = Astro.props
+const partners = await getPartners()
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} intro={b.intro} center />
+    <div class="ptg">
+      {partners.map((p: Any, i: number) =>
+        p.url ? (
+          <a class="pt rv" href={p.url} target="_blank" rel="noopener noreferrer" style={styleToString({ '--i': i % 4 })} title={p.name}>
+            <img src={mediaUrl(p.logo)} alt={p.name} loading="lazy" />
+          </a>
+        ) : (
+          <div class="pt rv" style={styleToString({ '--i': i % 4 })} title={p.name}>
+            <img src={mediaUrl(p.logo)} alt={p.name} loading="lazy" />
+          </div>
+        ),
+      )}
+    </div>
+  </div>
+</section>

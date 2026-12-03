@@ -1,0 +1,64 @@
+---
+/**
+ * Ported from src/app/[lang]/layout.tsx. Every page under /:lang renders
+ * through this shell: fonts, theme CSS variables, preloader/progress/cursor
+ * chrome, header, footer and the global interaction script.
+ */
+import Header from '@/components/Header.astro'
+import Footer from '@/components/Footer.astro'
+import ThemeStyle, { fontHref } from '@/components/ThemeStyle.astro'
+import { getCategoryTree, getDesign, getSettings } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import '@/styles/globals.css'
+import '@/styles/blocks.css'
+import '@/styles/catalog.css'
+import '@/styles/pages.css'
+
+export interface Props {
+  lang: Lang
+  title?: string
+  description?: string
+  shareImage?: string
+  robotsNoIndex?: boolean
+}
+const { lang, title, description, shareImage, robotsNoIndex } = Astro.props
+
+const [settings, design, tree] = await Promise.all([getSettings(lang), getDesign(), getCategoryTree(lang)])
+const fx = design.effects
+const pageTitle = title || settings.siteTitle
+---
+<!DOCTYPE html>
+<html lang={lang === 'fr' ? 'fr-CA' : 'en-CA'} data-theme="light" class={fx.animations ? undefined : 'no-motion'}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    {robotsNoIndex && <meta name="robots" content="noindex" />}
+    {shareImage && <meta property="og:image" content={shareImage} />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href={fontHref(design)} rel="stylesheet" />
+    <link rel="alternate" hreflang="en" href="/en" />
+    <link rel="alternate" hreflang="fr" href="/fr" />
+    <ThemeStyle d={design} />
+  </head>
+  <body>
+    <noscript>
+      <style set:html=".rv{opacity:1!important;transform:none!important;filter:none!important}" />
+    </noscript>
+    {fx.progressBar ? <div id="bar"></div> : null}
+    {fx.cursorGlow ? <div id="cg"></div> : null}
+    {fx.preloader ? (
+      <div id="pre">
+        <div><img src={settings.logo} alt={settings.siteTitle} /></div>
+      </div>
+    ) : null}
+    <Header s={settings} lang={lang} tree={tree} />
+    <main>
+      <slot />
+    </main>
+    <Footer s={settings} lang={lang} />
+    <script src="../scripts/interactions.ts"></script>
+  </body>
+</html>

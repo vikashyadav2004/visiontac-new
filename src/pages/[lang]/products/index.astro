@@ -1,0 +1,70 @@
+---
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import PageHero from '@/components/PageHero.astro'
+import Listing, { SORTS } from '@/components/Listing.astro'
+import CategoryGrid from '@/blocks/components/CategoryGrid.astro'
+import ShopSidebar from '@/blocks/components/ShopSidebar.astro'
+import { getCategories, getCategoryTree, getDesign, getProducts, getSettings } from '@/lib/content'
+import { asLang, dict } from '@/lib/i18n'
+
+const PAGE_SIZE = 12
+const lang = asLang(Astro.params.lang)
+const sp = Astro.url.searchParams
+const t = dict(lang)
+const page = Math.max(1, Number(sp.get('page')) || 1)
+const sort = sp.get('sort') && SORTS[sp.get('sort') as string] ? (sp.get('sort') as string) : 'default'
+
+const s = await getSettings(lang)
+const [tree, all, list, design] = await Promise.all([
+  getCategoryTree(lang),
+  getCategories(lang),
+  getProducts(lang, { page, pageSize: PAGE_SIZE, sort: SORTS[sort] }),
+  getDesign(),
+])
+const browse = tree.length === 1 && tree[0].kids.length ? tree[0].kids : tree
+---
+<LangLayout lang={lang} title={`${t.products} | ${s.siteTitle}`}>
+  <PageHero
+    lang={lang}
+    title={t.products}
+    subtitle={tree[0]?.description}
+    image="/images/hazmat.jpg"
+    crumbs={[{ label: t.home, href: '/' }, { label: t.products }]}
+    facts={[
+      { label: t.ourRange, value: t.productsCount(list.total) },
+      { label: t.subcategories, value: t.categoriesCount(all.length) },
+    ]}
+  />
+  {browse.length ? (
+    <section class="gx">
+      <div class="w">
+        <div class="hd rv">
+          <h2>{t.browseCategories}</h2>
+        </div>
+        <CategoryGrid cats={browse} lang={lang} />
+      </div>
+    </section>
+  ) : null}
+  <section class="gx shop-sec" id="all">
+    <div class="w">
+      <div class="hd rv">
+        <h2>{t.allProducts}</h2>
+      </div>
+      <div class="shop">
+        <ShopSidebar lang={lang} />
+        <Listing
+          lang={lang}
+          items={list.items}
+          total={list.total}
+          page={page}
+          pageCount={list.pageCount}
+          pageSize={PAGE_SIZE}
+          sort={sort}
+          basePath="/products"
+          currency={design.currency}
+        />
+      </div>
+    </div>
+  </section>
+</LangLayout>

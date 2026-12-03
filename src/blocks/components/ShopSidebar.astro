@@ -1,0 +1,43 @@
+---
+import { categoryCounts, categoryHref, getCategoryTree, getProducts, type Any } from '@/lib/content'
+import { dict, lh, type Lang } from '@/lib/i18n'
+import Icon from '@/components/Icon.astro'
+
+export interface Props { lang: Lang; current?: string }
+const { lang, current } = Astro.props
+const t = dict(lang)
+const [tree, counts, total] = await Promise.all([getCategoryTree(lang), categoryCounts(lang), getProducts(lang, { pageSize: 1 })])
+
+function renderNode(c: Any, path: Any[]): string {
+  const chain = [...path, c]
+  const href = lh(lang, categoryHref(chain))
+  const kids = (c.kids ?? []).map((k: Any) => renderNode(k, chain)).join('')
+  const cls = c.slug === current ? ' class="on"' : ''
+  const current_ = c.slug === current ? ' aria-current="page"' : ''
+  return `<li><a href="${href}"${cls}${current_}><span>${escapeHtml(c.name)}</span><em>${counts[c.slug] ?? 0}</em></a>${kids ? `<ul>${kids}</ul>` : ''}</li>`
+}
+function escapeHtml(s: string) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+const treeHtml = tree.map((c: Any) => renderNode(c, [])).join('')
+---
+<aside class="sb">
+  <nav class="sb-cats" aria-label={t.subcategories}>
+    <h3>{t.subcategories}</h3>
+    <ul>
+      <li>
+        <a href={lh(lang, '/products')} class={!current ? 'on' : undefined} aria-current={!current ? 'page' : undefined}>
+          <span>{t.allProducts}</span>
+          <em>{total.total}</em>
+        </a>
+      </li>
+      <Fragment set:html={treeHtml} />
+    </ul>
+  </nav>
+  <div class="sb-help">
+    <Icon name="users" />
+    <b>{t.helpTitle}</b>
+    <p>{t.helpText}</p>
+    <a class="btn" href={lh(lang, '/contact-us')}>{t.contactUs}</a>
+  </div>
+</aside>

@@ -1,0 +1,83 @@
+---
+/**
+ * Section type (`__component`) → component. A section type without an entry
+ * here still renders, using Generic.astro. Ported from src/blocks/RenderBlocks.tsx.
+ */
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+
+import PageHeader from './components/PageHeader.astro'
+import Categories from './components/Categories.astro'
+import Partners from './components/Partners.astro'
+import WpPartners from './components/WpPartners.astro'
+import EnquiryBlock from './components/EnquiryBlock.astro'
+import WpEnquiry from './components/WpEnquiry.astro'
+import Intro from './components/Intro.astro'
+import Links from './components/Links.astro'
+import Columns from './components/Columns.astro'
+import SplitList from './components/SplitList.astro'
+import Hero from './components/Hero.astro'
+import Statement from './components/Statement.astro'
+import Solutions from './components/Solutions.astro'
+import Spectrum from './components/Spectrum.astro'
+import Marquee from './components/Marquee.astro'
+import Products from './components/Products.astro'
+import Banner from './components/Banner.astro'
+import Steps from './components/Steps.astro'
+import News from './components/News.astro'
+import WpNews from './components/WpNews.astro'
+import Contact from './components/Contact.astro'
+import Content from './components/Content.astro'
+import ImageText from './components/ImageText.astro'
+import Cards from './components/Cards.astro'
+import Stats from './components/Stats.astro'
+import Faq from './components/Faq.astro'
+import Video from './components/Video.astro'
+import Gallery from './components/Gallery.astro'
+import Html from './components/Html.astro'
+import Generic from './components/Generic.astro'
+
+export interface Props {
+  blocks?: Any[] | null
+  lang: Lang
+}
+const { blocks, lang } = Astro.props
+
+const components: Record<string, unknown> = {
+  'blocks.page-header': PageHeader,
+  'blocks.categories': Categories,
+  'blocks.partners': Partners,
+  'blocks.wp-partners': WpPartners,
+  'blocks.enquiry-form': EnquiryBlock,
+  'blocks.wp-enquiry': WpEnquiry,
+  'blocks.intro': Intro,
+  'blocks.links': Links,
+  'blocks.columns': Columns,
+  'blocks.split-list': SplitList,
+  'blocks.hero': Hero,
+  'blocks.statement': Statement,
+  'blocks.solutions': Solutions,
+  'blocks.spectrum': Spectrum,
+  'blocks.marquee': Marquee,
+  'blocks.products': Products,
+  'blocks.banner': Banner,
+  'blocks.steps': Steps,
+  'blocks.news': News,
+  'blocks.wp-news': WpNews,
+  'blocks.contact': Contact,
+  'blocks.rich-text': Content,
+  'blocks.image-text': ImageText,
+  'blocks.cards': Cards,
+  'blocks.stats': Stats,
+  'blocks.faq': Faq,
+  'blocks.video': Video,
+  'blocks.gallery': Gallery,
+  'blocks.custom-html': Html,
+}
+
+const visible = (blocks ?? []).filter((b) => !b?.settings?.hidden)
+---
+{visible.map((b) => {
+  const C = (components[b?.__component] ?? Generic) as (props: { b: Any; lang: Lang }) => unknown
+  return <C b={b} lang={lang} />
+})}

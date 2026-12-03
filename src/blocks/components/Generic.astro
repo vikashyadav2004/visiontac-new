@@ -1,0 +1,72 @@
+---
+/**
+ * Fallback for section types that don't have their own design yet. Ported
+ * from src/blocks/components/Generic.tsx.
+ */
+import { mediaUrl, type Any } from '@/lib/content'
+import { lh, type Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+import RichText from '@/components/RichText.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+
+const isMedia = (v: Any) => v && typeof v === 'object' && typeof v.url === 'string' && 'mime' in v
+const isLink = (v: Any) => v && typeof v === 'object' && 'href' in v && 'label' in v
+const isRich = (v: Any) => Array.isArray(v) && v[0]?.type && Array.isArray(v[0]?.children)
+
+const entries = (Object.entries(b) as [string, Any][]).filter(([k]) => !['id', '__component', 'settings'].includes(k))
+const heading = b.heading ?? b.title
+const intro = b.intro ?? b.subtitle ?? b.description ?? (typeof b.text === 'string' ? b.text : undefined)
+
+const rich = entries.filter(([, x]) => isRich(x)).map(([, x]) => x)
+const images = entries.filter(([, x]) => isMedia(x)).map(([, x]) => x)
+const buttons = entries.flatMap(([, x]) => (isLink(x) ? [x] : Array.isArray(x) && x.length && x.every(isLink) ? x : []))
+const lists = entries.filter(([, x]) => Array.isArray(x) && x.length && typeof x[0] === 'object' && !isRich(x) && !x.every(isLink))
+const extraText = entries.filter(
+  ([k, x]) => typeof x === 'string' && x.length > 0 && !['tag', 'heading', 'title', 'intro', 'subtitle', 'description', 'text'].includes(k),
+)
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class={`w${images.length && !lists.length ? ' gx-split' : ''}`}>
+    <div class="gx-text rv">
+      <SectionHead tag={b.tag} heading={heading} intro={intro} />
+      {extraText.map(([k, x]) => (
+        <p style="color:var(--mu)">{x as string}</p>
+      ))}
+      {rich.map((r) => <RichText data={r} lang={lang} />)}
+      {buttons.length ? (
+        <div class="cta">
+          {buttons.map((btn: Any, i: number) => (
+            <a class={`btn mag${i > 0 ? ' o' : ''}`} href={lh(lang, btn.href)}>{btn.label}</a>
+          ))}
+        </div>
+      ) : null}
+    </div>
+    {images.length && !lists.length ? (
+      <div class="gx-media rv" style="--i:1">
+        <img src={mediaUrl(images[0])} alt={images[0].alternativeText ?? ''} />
+      </div>
+    ) : null}
+    {lists.map(([k, items]) => (
+      <div class="gx-grid" style={styleToString({ '--cols': Math.min(4, (items as Any[]).length) })}>
+        {(items as Any[]).map((it, i) => {
+          const image = Object.values(it).find(isMedia) as Any
+          const link = Object.values(it).find(isLink) as Any
+          return (
+            <div class="gx-card rv" style={styleToString({ '--i': i % 4 })}>
+              {image ? <div class="gx-card-img"><img src={mediaUrl(image)} alt="" /></div> : null}
+              <div class="gx-card-tx">
+                <h3>{it.title ?? it.name ?? it.heading ?? it.label ?? it.question ?? it.value}</h3>
+                {(it.text ?? it.description ?? it.answer) ? <p>{it.text ?? it.description ?? it.answer}</p> : null}
+                {link?.label ? <a class="gx-more" href={lh(lang, link.href)}>{link.label}</a> : null}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    ))}
+  </div>
+</section>

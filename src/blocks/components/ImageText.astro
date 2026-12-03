@@ -1,0 +1,28 @@
+---
+import { mediaUrl, type Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import RichText from '@/components/RichText.astro'
+import Buttons from '@/blocks/Buttons.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const src = mediaUrl(b.image)
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class={`w gx-split${b.imagePosition === 'left' ? ' is-left' : ''}`}>
+    <div class="gx-text rv">
+      {b.tag ? <span class="tag">{b.tag}</span> : null}
+      {b.heading ? <h2>{b.heading}</h2> : null}
+      <RichText data={b.body} lang={lang} />
+      <Buttons items={b.buttons} lang={lang} />
+    </div>
+    {src ? (
+      <div class="gx-media-wrap rv" style="--i:1">
+        <div class="gx-media"><img src={src} alt={b.image?.alternativeText ?? ''} /></div>
+        {b.badge ? <span class="gx-badge">{b.badge}</span> : null}
+      </div>
+    ) : null}
+  </div>
+</section>

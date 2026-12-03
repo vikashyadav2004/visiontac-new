@@ -1,0 +1,24 @@
+{
+  "name": "visiontec-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Visiontec Systems website – Astro, Home/About Us/Contact Us wired to the WordPress REST API (wp/v2/pages + ACF), remaining pages from src/data (English + French)",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/node": "^9.1.3",
+    "astro": "^5.1.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

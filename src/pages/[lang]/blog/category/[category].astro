@@ -1,0 +1,19 @@
+---
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import BlogIndex from '@/components/BlogIndex.astro'
+import { getPostCategories, getSettings } from '@/lib/content'
+import { asLang, dict } from '@/lib/i18n'
+
+const lang = asLang(Astro.params.lang)
+const category = Astro.params.category as string
+const cats = getPostCategories(lang)
+const cat = cats.find((c) => c.slug === category)
+if (!cat) return Astro.rewrite('/404')
+
+const s = await getSettings(lang)
+const t = dict(lang)
+---
+<LangLayout lang={lang} title={`${cat.label} | ${s.siteTitle}`}>
+  <BlogIndex lang={lang} category={category} />
+</LangLayout>

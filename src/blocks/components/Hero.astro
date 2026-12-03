@@ -1,0 +1,81 @@
+---
+/** Ported from the `Hero` export in src/blocks/components/Original.tsx. */
+import { getProducts, mediaUrl, type Any } from '@/lib/content'
+import { dict, lh, type Lang } from '@/lib/i18n'
+import { bgUrl, sectionProps, styleToString } from '@/blocks/section'
+import Buttons from '@/blocks/Buttons.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+
+const fp: Any = b.featuredProduct ?? (b.showGrid !== false ? (await getProducts(lang, { pageSize: 1 })).items[0] : null) ?? {}
+const sp = sectionProps(b.settings, { className: 'hero' })
+const style = [sp.style, styleToString({ '--haz': bgUrl(mediaUrl(b.background)) })].filter(Boolean).join(';')
+const t = dict(lang)
+---
+<header id={sp.id} class={sp.class} style={style}>
+  <div class="w">
+    <div class="hc">
+      {b.pillText ? (
+        <a class="pill2" href={lh(lang, b.pillHref)}>
+          {b.badge ? <b>{b.badge}</b> : null}
+          {b.pillText}
+          <span>→</span>
+        </a>
+      ) : null}
+      <h1>
+        <span class="m"><span>{b.titleLine1}</span></span>
+        {b.titleLine2 ? <span class="m"><span class="gt">{b.titleLine2}</span></span> : null}
+      </h1>
+      {b.subtitle ? <p class="sub">{b.subtitle}</p> : null}
+      <Buttons items={[b.primaryCta, b.secondaryCta]} lang={lang} />
+    </div>
+
+    {b.showGrid !== false ? (
+      <div class="bento">
+        <div class="tl a" style={styleToString({ '--i': 0, backgroundImage: bgUrl(mediaUrl(b.tileCommunity?.image)) })}>
+          {b.tileCommunity?.label ? <span class="lb">{b.tileCommunity.label}<i>↗</i></span> : null}
+        </div>
+        <div class="tl b" style={styleToString({ '--i': 1 })}>
+          <h4><i></i>{b.signalTitle}</h4>
+          <div class="eq">
+            <i style={styleToString({ '--h': '88%', '--c': 'var(--or)' })}></i>
+            <i style="--h:34%;animation-delay:-.6s"></i>
+            <i style="--h:22%;animation-delay:-1.2s"></i>
+            <i style="--h:42%;animation-delay:-1.8s"></i>
+            <i style="--h:30%;animation-delay:-2.4s"></i>
+          </div>
+          <div class="eql">
+            {['C', 'B', 'R', 'N', 'E'].map((l) => <span>{l}</span>)}
+          </div>
+        </div>
+        <div class="tl c" style={styleToString({ '--i': 2, backgroundImage: bgUrl(mediaUrl(b.tileCbrne?.image)), backgroundPosition: '10% 50%' })}>
+          {b.tileCbrne?.label ? <span class="lb">{b.tileCbrne.label}<i>↗</i></span> : null}
+        </div>
+        <div class="tl d" style={styleToString({ '--i': 3, backgroundImage: bgUrl(mediaUrl(b.tilePremises?.image)) })}>
+          {b.tilePremises?.label ? <span class="lb">{b.tilePremises.label}<i>↗</i></span> : null}
+        </div>
+        <div class="tl e" style={styleToString({ '--i': 4 })}>
+          <div class="pim">{fp.image ? <img src={mediaUrl(fp.image)} alt={fp.name ?? ''} /> : null}</div>
+          <div>
+            <small>{b.featuredLabel}</small>
+            <b>{fp.name}</b>
+            <span>{fp.summary}</span>
+            <a href={fp.slug ? lh(lang, `/product/${fp.slug}`) : '#products'}>{b.featuredLinkLabel || t.learnMore} →</a>
+          </div>
+        </div>
+      </div>
+    ) : null}
+
+    {b.features?.length ? (
+      <div class="feat" style="justify-content:center">
+        {b.features.map((f: Any) => (
+          <span>
+            <svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"></path></svg>
+            {f.text}
+          </span>
+        ))}
+      </div>
+    ) : null}
+  </div>
+</header>

@@ -1,0 +1,41 @@
+---
+import { getSettings } from '@/lib/content'
+import { dict, type Lang } from '@/lib/i18n'
+import Icon from '@/components/Icon.astro'
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props
+const s = await getSettings(lang)
+const t = dict(lang)
+const lines = s.address.split('\n').filter(Boolean)
+const mapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lines.join(', '))}`
+---
+<ul class="cd">
+  {s.phone ? (
+    <li>
+      <Icon name="phone" />
+      <div>
+        <small>{t.call}</small>
+        <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a>
+      </div>
+    </li>
+  ) : null}
+  {s.email ? (
+    <li>
+      <Icon name="mail" />
+      <div>
+        <small>{t.emailUs}</small>
+        <a href={`mailto:${s.email}`}>{s.email}</a>
+      </div>
+    </li>
+  ) : null}
+  {lines.length ? (
+    <li>
+      <Icon name="pin" />
+      <div>
+        <small>{t.visit}</small>
+        <a href={mapHref} target="_blank" rel="noopener noreferrer" set:html={lines.map((l) => l.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br />')} />
+      </div>
+    </li>
+  ) : null}
+</ul>

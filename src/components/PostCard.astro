@@ -1,0 +1,28 @@
+---
+import { formatDate, mediaUrl, type Any } from '@/lib/content'
+import { dict, lh, type Lang } from '@/lib/i18n'
+import { styleToString } from '@/blocks/section'
+
+export interface Props {
+  p: Any
+  lang: Lang
+  i?: number
+}
+const { p, lang, i = 0 } = Astro.props
+const href = lh(lang, p.href ?? `/blog/${p.slug}`)
+const t = dict(lang)
+---
+<article class="po rv" style={i ? styleToString({ '--i': i % 3 }) : undefined}>
+  <a class="ii" href={href} tabindex="-1" aria-hidden="true">
+    <img src={mediaUrl(p.image)} alt="" loading="lazy" />
+  </a>
+  <div class="tx">
+    <div class="po-meta">
+      {p.categoryLabel ? <b>{p.categoryLabel}</b> : null}
+      {p.date ? <time datetime={p.date}>{formatDate(p.date, lang)}</time> : null}
+    </div>
+    <h3><a href={href}>{p.title}</a></h3>
+    {p.excerpt ? <p>{p.excerpt}</p> : null}
+    <a href={href}>{t.readMore}</a>
+  </div>
+</article>

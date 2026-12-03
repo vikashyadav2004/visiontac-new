@@ -1,0 +1,54 @@
+---
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import PageHero from '@/components/PageHero.astro'
+import ProductCard from '@/components/ProductCard.astro'
+import PostCard from '@/components/PostCard.astro'
+import { getDesign, getProducts, getSettings, searchPages, searchPosts, type Any } from '@/lib/content'
+import { asLang, dict, lh } from '@/lib/i18n'
+
+const lang = asLang(Astro.params.lang)
+const t = dict(lang)
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80)
+
+const s = await getSettings(lang)
+const [products, pages, posts, design] = q
+  ? await Promise.all([getProducts(lang, { q, pageSize: 24 }), searchPages(lang, q), searchPosts(lang, q), getDesign()])
+  : [{ items: [] as Any[], total: 0, pageCount: 1 }, [] as Any[], [] as Any[], await getDesign()]
+---
+<LangLayout lang={lang} title={`${t.search} | ${s.siteTitle}`} robotsNoIndex>
+  <PageHero lang={lang} title={t.search} crumbs={[{ label: t.home, href: '/' }, { label: t.search }]}>
+    <form class="sf" action={lh(lang, '/search')} role="search">
+      <input name="q" value={q} placeholder={t.searchPlaceholder} aria-label={t.search} autofocus />
+      <button class="btn" type="submit">{t.search}</button>
+    </form>
+  </PageHero>
+  {q ? (
+    <section class="gx gx-tight">
+      <div class="w">
+        <p class="tb">{t.searchResultsFor} &ldquo;{q}&rdquo;</p>
+        {pages.length ? (
+          <ul class="sr-pages">
+            {pages.map((pg: Any) => (
+              <li>
+                <a href={lh(lang, pg.slug === 'home' ? '/' : `/${pg.slug}`)}>{pg.title}</a>
+                {pg.seo?.metaDescription ? <span>{pg.seo.metaDescription}</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {products.items.length ? (
+          <div class="pr">
+            {products.items.map((p: Any, i: number) => <ProductCard p={p} lang={lang} i={i} currency={design.currency} />)}
+          </div>
+        ) : null}
+        {posts.length ? (
+          <div class="nw sr-posts">
+            {posts.map((p: Any, i: number) => <PostCard p={p} lang={lang} i={i} />)}
+          </div>
+        ) : null}
+        {!pages.length && !products.items.length && !posts.length ? <p class="empty">{t.noResults}</p> : null}
+      </div>
+    </section>
+  ) : null}
+</LangLayout>

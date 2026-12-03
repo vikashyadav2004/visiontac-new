@@ -1,0 +1,21 @@
+---
+import { lh, type Lang } from '@/lib/i18n'
+import type { Any } from '@/lib/content'
+
+export interface Props {
+  items?: (Any | null | undefined)[]
+  lang: Lang
+  className?: string
+}
+const { items, lang, className = 'cta' } = Astro.props
+const list = (items ?? []).filter((b): b is Any => Boolean(b?.label))
+---
+{list.length > 0 && (
+  <div class={className}>
+    {list.map((b, i) => (
+      <a class={`btn mag${i > 0 ? ' o' : ''}`} href={lh(lang, b.href)}>
+        {b.label}
+      </a>
+    ))}
+  </div>
+)}

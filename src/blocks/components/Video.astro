@@ -1,0 +1,35 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b } = Astro.props
+
+function embedUrl(url: string): string {
+  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/)
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`
+  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)/)
+  if (vm) return `https://player.vimeo.com/video/${vm[1]}`
+  return ''
+}
+const src = embedUrl(String(b.url ?? ''))
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} />
+    {src ? (
+      <div class="gx-video rv">
+        <iframe
+          src={src}
+          title={b.heading || 'Video'}
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+    ) : null}
+  </div>
+</section>

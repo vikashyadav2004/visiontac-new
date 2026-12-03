@@ -1,0 +1,63 @@
+/**
+ * Typed fetcher for the WordPress REST API (wp/v2/pages + ACF).
+ * Home, About Us and Contact Us read their content from here – see
+ * src/lib/home.ts, src/lib/about.ts and src/lib/contact.ts for the mapping
+ * from these raw ACF fields into the props the ported UI blocks expect.
+ */
+import type { WpAboutPage, WpContactPage, WpHomePage } from '@/types/wp'
+
+const BASE = (import.meta.env.WP_API_BASE_URL || 'https://myclientwebsite.com/headless/wp-json/wp/v2').replace(/\/+$/, '')
+
+export class WpFetchError extends Error {
+  constructor(
+    message: string,
+    public readonly slug: string,
+  ) {
+    super(message)
+    this.name = 'WpFetchError'
+  }
+}
+
+/**
+ * GET {WP_API_BASE_URL}/pages?slug=... – the endpoint always returns an
+ * array (0 or 1 items) for a slug lookup, matching the three sample
+ * responses this client was built from.
+ */
+async function fetchPageBySlug<T>(slug: string): Promise<T | null> {
+  const url = `${BASE}/pages?slug=${encodeURIComponent(slug)}`
+  let res: Response
+  try {
+    res = await fetch(url, { headers: { Accept: 'application/json' } })
+  } catch (e) {
+    throw new WpFetchError(`Could not reach the WordPress API at ${url}: ${(e as Error).message}`, slug)
+  }
+  if (!res.ok) {
+    throw new WpFetchError(`WordPress API returned ${res.status} for ${url}`, slug)
+  }
+  const data = (await res.json()) as T[]
+  return Array.isArray(data) && data.length ? data[0] : null
+}
+
+export const getHomePage = () => fetchPageBySlug<WpHomePage>('homepage')
+export const getAboutPage = () => fetchPageBySlug<WpAboutPage>('about-us')
+export const getContactPage = () => fetchPageBySlug<WpContactPage>('contact-us')
+
+/** `enabled` is only ever `false` for an explicitly disabled block/slot – treat a missing flag as enabled. */
+export const isEnabled = (v: { enabled?: boolean } | undefined | null) => v?.enabled !== false
+
+/**
+ * ACF text fields come back as plain text with `\r\n\r\n` paragraph breaks
+ * (see company_overview.description, did_you_know.description, …), not as
+ * the rich-text node arrays src/data/helpers.ts produces. This turns such a
+ * field into the same `{ type: 'paragraph', children: [...] }[]` shape the
+ * ported RichText component already knows how to render, so API copy goes
+ * through the exact same markup as the local content.
+ */
+export function richTextFromPlain(text: string | undefined | null): Record<string, unknown>[] {
+  if (!text) return []
+  return text
+    .split(/\r?\n\r?\n/)
+    .map((block) => block.replace(/\r?\n/g, ' ').trim())
+    .filter(Boolean)
+    .map((para) => ({ type: 'paragraph', children: [{ type: 'text', text: para }] }))
+}

@@ -1,0 +1,32 @@
+---
+/**
+ * The quote list page – WooCommerce's cart + checkout, ending in a quote
+ * request. Ported from src/components/QuoteList.tsx. The list itself lives
+ * in localStorage, so the rows are built by src/scripts/quote-list.ts after
+ * load (the same "wait for mount, then render" rule the original React
+ * component used by returning null until `items` left `null`): the whole
+ * widget starts `hidden` and src/scripts/quote-list.ts reveals it once the
+ * cart has been read.
+ */
+import type { Dict } from '@/lib/i18n'
+import EnquiryForm from './EnquiryForm.astro'
+
+export type T = Pick<Dict, 'form' | 'quoteEmpty' | 'quantity' | 'remove' | 'sendQuote' | 'continueBrowsing'>
+
+export interface Props { t: T; lang: string; productsHref: string }
+const { t, lang, productsHref } = Astro.props
+---
+<div class="ql" id="quote-list" hidden data-lang={lang} data-products-href={productsHref} data-quantity-label={t.quantity} data-remove-label={t.remove}>
+  <div class="ql-items">
+    <div class="ql-empty" data-ql-empty hidden>
+      <p>{t.quoteEmpty}</p>
+      <a class="btn" href={productsHref}>{t.continueBrowsing}</a>
+    </div>
+    <div data-ql-rows></div>
+    <a class="ql-more" href={productsHref} data-ql-more hidden>← {t.continueBrowsing}</a>
+  </div>
+  <div class="ef-card" data-ql-form hidden>
+    <EnquiryForm type="quote" lang={lang} t={{ form: t.form }} withQuoteItems submitLabel={t.sendQuote} />
+  </div>
+</div>
+<script src="../scripts/quote-list.ts"></script>

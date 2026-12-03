@@ -1,0 +1,94 @@
+---
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import PageHero from '@/components/PageHero.astro'
+import Listing, { SORTS } from '@/components/Listing.astro'
+import CategoryGrid from '@/blocks/components/CategoryGrid.astro'
+import ShopSidebar from '@/blocks/components/ShopSidebar.astro'
+import { categoryChain, categoryCounts, categoryHref, getCategories, getDesign, getProducts, getSettings, mediaUrl, type Any } from '@/lib/content'
+import { asLang, dict, lh, type Lang } from '@/lib/i18n'
+
+const PAGE_SIZE = 12
+
+/** Finds the category for /products/a/b/c and checks the whole path matches. */
+async function resolve(lang: Lang, path: string[]) {
+  const all = await getCategories(lang)
+  const slug = decodeURIComponent(path[path.length - 1])
+  const cat = all.find((c) => c.slug === slug)
+  if (!cat) return null
+  const chain = await categoryChain(lang, cat)
+  if (chain.map((c) => c.slug).join('/') !== path.map(decodeURIComponent).join('/')) return { cat, chain, redirect: true }
+  return { cat, chain, kids: all.filter((c) => c.parent?.documentId === cat.documentId), redirect: false }
+}
+
+const lang = asLang(Astro.params.lang)
+const pathParam = Astro.params.path
+const path = Array.isArray(pathParam) ? pathParam : pathParam ? [pathParam] : []
+const t = dict(lang)
+const r = await resolve(lang, path)
+if (!r) return Astro.rewrite('/404')
+if (r.redirect) return Astro.redirect(lh(lang, categoryHref(r.chain)), 307)
+const { cat, chain } = r
+const kids: Any[] = r.kids ?? []
+
+const sp = Astro.url.searchParams
+const page = Math.max(1, Number(sp.get('page')) || 1)
+const sort = sp.get('sort') && SORTS[sp.get('sort') as string] ? (sp.get('sort') as string) : 'default'
+const [list, design, s] = await Promise.all([
+  getProducts(lang, { category: cat.slug, page, pageSize: PAGE_SIZE, sort: SORTS[sort] }),
+  getDesign(),
+  getSettings(lang),
+])
+const counts = await categoryCounts(lang)
+
+const crumbs = [
+  { label: t.home, href: '/' },
+  { label: t.products, href: '/products' },
+  ...chain.map((c: Any, i: number) => ({ label: c.name, href: categoryHref(chain.slice(0, i + 1)) })),
+]
+---
+<LangLayout lang={lang} title={cat.seo?.metaTitle || `${cat.name} | ${s.siteTitle}`} description={cat.seo?.metaDescription || cat.description}>
+  <PageHero
+    lang={lang}
+    title={cat.name}
+    subtitle={cat.description || undefined}
+    image={mediaUrl(cat.heroImage) || mediaUrl(cat.image) || '/images/hazmat.jpg'}
+    crumbs={crumbs}
+    facts={[
+      { label: t.ourRange, value: t.productsCount(counts[cat.slug] ?? 0) },
+      ...(kids.length ? [{ label: t.subcategories, value: t.categoriesCount(kids.length) }] : []),
+    ]}
+  />
+
+  {kids.length ? (
+    <section class="gx">
+      <div class="w">
+        <div class="hd rv">
+          <h2>{t.browseCategories}</h2>
+        </div>
+        <CategoryGrid cats={kids} lang={lang} />
+      </div>
+    </section>
+  ) : null}
+
+  {!kids.length || list.total ? (
+    <section class="gx shop-sec">
+      <div class="w">
+        <div class="shop">
+          <ShopSidebar lang={lang} current={cat.slug} />
+          <Listing
+            lang={lang}
+            items={list.items}
+            total={list.total}
+            page={page}
+            pageCount={list.pageCount}
+            pageSize={PAGE_SIZE}
+            sort={sort}
+            basePath={categoryHref(chain)}
+            currency={design.currency}
+          />
+        </div>
+      </div>
+    </section>
+  ) : null}
+</LangLayout>

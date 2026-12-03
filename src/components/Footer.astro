@@ -1,0 +1,41 @@
+---
+import type { Any, Settings } from '@/lib/content'
+import { dict, lh, type Lang } from '@/lib/i18n'
+
+export interface Props {
+  s: Settings
+  lang: Lang
+}
+const { s, lang } = Astro.props
+const t = dict(lang)
+const lines = String(s.address ?? '').split('\n').filter(Boolean)
+const escapeHtml = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const addressHtml = lines.map(escapeHtml).join('<br />')
+---
+<footer>
+  <div class="w">
+    <div class="fg">
+      <div>
+        <img src={s.logo} alt={s.siteTitle} />
+        {lines.length ? <p set:html={addressHtml} /> : null}
+        <p class="f-contact">
+          {s.phone ? <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{t.call}: {s.phone}</a> : null}
+          {s.email ? <a href={`mailto:${s.email}`}>{s.email}</a> : null}
+          {s.linkedin ? <a href={s.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a> : null}
+        </p>
+      </div>
+      {(s.footerColumns ?? []).map((col: Any) => (
+        <div>
+          <h4>{col.heading}</h4>
+          {(col.links ?? []).map((l: Any) => (
+            <a href={lh(lang, l.href)}>{l.label}</a>
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="cp">
+      <span>{s.copyright}</span>
+      <a href="#" id="back-to-top" style="text-decoration:none">{s.backToTop} ↑</a>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,64 @@
+---
+/**
+ * Header for inner pages.
+ * With an image: a dark, inset "field" panel – the photo is toned to the brand
+ * green, with the homepage grid and a detection sweep that runs once on load.
+ * Without an image: the light gradient header used by blog, quote and search.
+ * Ported from src/components/PageHero.tsx.
+ */
+import type { Lang } from '@/lib/i18n'
+import Breadcrumbs, { type Crumb } from './Breadcrumbs.astro'
+import { bgUrl, styleToString } from '@/blocks/section'
+
+export type HeroFact = { label: string; value: string }
+
+export interface Props {
+  title: string
+  subtitle?: string
+  image?: string
+  crumbs?: Crumb[]
+  lang: Lang
+  facts?: HeroFact[]
+  className?: string
+  style?: string
+  id?: string
+}
+const { title, subtitle, image, crumbs, lang, facts, className, style, id } = Astro.props
+---
+{image ? (
+  <header id={id} class={`hx${className ? ` ${className}` : ''}`} style={style}>
+    <div class="w">
+      <div class="hx-panel">
+        <div class="hx-bg" style={styleToString({ backgroundImage: bgUrl(image) })} aria-hidden="true"></div>
+        <span class="hx-sweep" aria-hidden="true"></span>
+        <div class="hx-in">
+          {crumbs?.length ? <Breadcrumbs items={crumbs} lang={lang} /> : null}
+          <h1>{title}</h1>
+          {subtitle && <p>{subtitle}</p>}
+          <slot />
+        </div>
+        {facts?.length ? (
+          <dl class="hx-facts">
+            {facts.map((f) => (
+              <div>
+                <dt>{f.label}</dt>
+                <dd>{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+    </div>
+  </header>
+) : (
+  <header id={id} class={`pgh${className ? ` ${className}` : ''}`} style={style}>
+    <div class="w ph-grid">
+      <div class="ph-text">
+        {crumbs?.length ? <Breadcrumbs items={crumbs} lang={lang} /> : null}
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+        <slot />
+      </div>
+    </div>
+  </header>
+)}

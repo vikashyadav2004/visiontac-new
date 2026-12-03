@@ -1,0 +1,120 @@
+---
+/**
+ * Sends to /api/enquiry, which forwards it to FORM_WEBHOOK_URL (see README).
+ * Ported from src/components/EnquiryForm.tsx: the same fields and the same
+ * endpoint, hydrated by src/scripts/enquiry-form.ts instead of React state.
+ *
+ * `fields` lets a page (e.g. Contact Us, wired to the WordPress API) supply
+ * its own field labels/placeholders/required flags instead of the i18n
+ * dictionary defaults, without changing the markup or CSS.
+ */
+import type { Dict } from '@/lib/i18n'
+
+export interface FieldConfig { label: string; placeholder?: string; required?: boolean }
+
+export interface Props {
+  type: string
+  lang: string
+  t: Pick<Dict, 'form'>
+  showCompany?: boolean
+  showPhone?: boolean
+  showDates?: boolean
+  product?: string
+  submitLabel?: string
+  sendingLabel?: string
+  successMessage?: string
+  errorMessage?: string
+  requiredMessage?: string
+  withQuoteItems?: boolean
+  fields?: { name?: FieldConfig; company?: FieldConfig; email?: FieldConfig; phone?: FieldConfig; message?: FieldConfig }
+}
+const {
+  type,
+  lang,
+  t,
+  showCompany = true,
+  showPhone = true,
+  showDates = false,
+  product,
+  submitLabel,
+  sendingLabel,
+  successMessage,
+  errorMessage,
+  requiredMessage,
+  withQuoteItems = false,
+  fields,
+} = Astro.props
+
+const f = {
+  name: fields?.name ?? { label: t.form.name },
+  company: fields?.company ?? { label: t.form.company },
+  email: fields?.email ?? { label: t.form.email },
+  phone: fields?.phone ?? { label: t.form.phone },
+  message: fields?.message ?? { label: t.form.message },
+}
+const uid = `ef-${Math.random().toString(36).slice(2, 9)}`
+---
+<div
+  class="ef-wrap"
+  id={uid}
+  data-ef
+  data-type={type}
+  data-lang={lang}
+  data-product={product}
+  data-with-quote-items={withQuoteItems ? 'true' : undefined}
+  data-sending-label={sendingLabel || t.form.sending}
+  data-success-message={successMessage || t.form.thanks}
+  data-error-message={errorMessage || t.form.error}
+  data-required-message={requiredMessage || t.form.required}
+>
+  <form class="ef-form" novalidate>
+    <input type="text" name="website" tabindex="-1" autocomplete="off" class="ef-hp" aria-hidden="true" />
+    <div class="ef-row">
+      <label>
+        <span>{f.name.label} *</span>
+        <input name="name" autocomplete="name" placeholder={f.name.placeholder} required />
+      </label>
+      {showCompany ? (
+        <label>
+          <span>{f.company.label}{f.company.required ? ' *' : ''}</span>
+          <input name="company" autocomplete="organization" placeholder={f.company.placeholder} required={f.company.required} />
+        </label>
+      ) : null}
+    </div>
+    <div class="ef-row">
+      <label>
+        <span>{f.email.label} *</span>
+        <input name="email" type="email" autocomplete="email" placeholder={f.email.placeholder} required />
+      </label>
+      {showPhone ? (
+        <label>
+          <span>{f.phone.label}{f.phone.required ? ' *' : ''}</span>
+          <input name="phone" type="tel" autocomplete="tel" placeholder={f.phone.placeholder} required={f.phone.required} />
+        </label>
+      ) : null}
+    </div>
+    {showDates ? (
+      <div class="ef-row">
+        <label>
+          <span>{t.form.startDate}</span>
+          <input name="startDate" type="date" />
+        </label>
+        <label>
+          <span>{t.form.endDate}</span>
+          <input name="endDate" type="date" />
+        </label>
+      </div>
+    ) : null}
+    <label>
+      <span>{f.message.label}{f.message.required ? ' *' : ''}</span>
+      <textarea name="message" rows="5" placeholder={f.message.placeholder} required={f.message.required} data-prefill={product ? `${product}\n` : undefined}></textarea>
+    </label>
+    <p class="ef-err" role="alert" hidden></p>
+    <button class="btn" type="submit">{submitLabel || t.form.submit}</button>
+  </form>
+  <div class="ef-done" role="status" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>
+    <p>{successMessage || t.form.thanks}</p>
+  </div>
+</div>
+<script src="../scripts/enquiry-form.ts"></script>

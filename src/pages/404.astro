@@ -1,0 +1,26 @@
+---
+/**
+ * Ported from src/app/[lang]/not-found.tsx. The middleware still runs ahead
+ * of this page (even though no route matched), so Astro.locals.lang is set
+ * for any request under /en/... or /fr/....
+ */
+import LangLayout from '@/layouts/LangLayout.astro'
+import { asLang, dict, lh } from '@/lib/i18n'
+
+const lang = asLang(Astro.locals.lang)
+const t = dict(lang)
+---
+<LangLayout lang={lang} title={t.notFoundTitle} robotsNoIndex>
+  <section class="gx" style="min-height:70vh">
+    <div class="w">
+      <div class="gx-text">
+        <span class="tag">404</span>
+        <h2>{t.notFoundTitle}</h2>
+        <p style="color:var(--mu)">{t.notFoundText}</p>
+        <div class="cta">
+          <a class="btn" href={lh(lang, '/')}>{t.backHome}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</LangLayout>

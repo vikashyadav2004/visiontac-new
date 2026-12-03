@@ -1,0 +1,27 @@
+---
+import { mediaUrl, type Any } from '@/lib/content'
+import { lh, type Lang } from '@/lib/i18n'
+import { bgUrl, sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const sp = sectionProps(b.settings, { style: { paddingTop: '20px' } })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} />
+    <div class="stk" style="margin-top:60px">
+      {(b.items ?? []).map((s: Any, i: number) => (
+        <article class="c" style={styleToString({ '--i': i })}>
+          <div class="t">
+            <h3>{s.title}</h3>
+            {s.text ? <p>{s.text}</p> : null}
+            {s.cta?.label ? <a class="btn mag" href={lh(lang, s.cta.href)}>{s.cta.label}</a> : null}
+          </div>
+          <div class="im" style={`background-image:${bgUrl(mediaUrl(s.image))}`}></div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

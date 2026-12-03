@@ -1,0 +1,28 @@
+---
+import { categoryChain, categoryCounts, categoryHref, mediaUrl, type Any } from '@/lib/content'
+import { dict, lh, type Lang } from '@/lib/i18n'
+import { styleToString } from '@/blocks/section'
+import Icon from '@/components/Icon.astro'
+
+export interface Props { cats: Any[]; lang: Lang }
+const { cats, lang } = Astro.props
+const t = dict(lang)
+const counts = await categoryCounts(lang)
+const bento = cats.length >= 4
+const rows = await Promise.all(
+  cats.map(async (c: Any, i: number) => ({ c, i, chain: await categoryChain(lang, c), img: mediaUrl(c.image) })),
+)
+---
+<div class={`cg${bento ? ' cg-bento' : ''}`}>
+  {rows.map(({ c, i, chain, img }) => (
+    <a class="cc rv" href={lh(lang, categoryHref(chain))} style={styleToString({ '--i': i % 3 })}>
+      <span class="cc-bg" style={img ? `background-image:url("${img}")` : undefined} aria-hidden="true"></span>
+      {counts[c.slug] ? <span class="cc-n">{t.productsCount(counts[c.slug])}</span> : null}
+      <span class="cc-tx">
+        <b>{c.name}</b>
+        {c.description && bento && i === 0 ? <small>{c.description}</small> : null}
+      </span>
+      <span class="cc-go" aria-hidden="true"><Icon name="arrow" size={18} /></span>
+    </a>
+  ))}
+</div>

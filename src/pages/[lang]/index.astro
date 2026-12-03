@@ -1,0 +1,27 @@
+---
+/**
+ * Home, wired live to the WordPress REST API (`wp/v2/pages?slug=homepage`
+ * + ACF). No local fallback content: if the API is unreachable the page
+ * renders its header/footer chrome with an inline notice instead of dummy
+ * data, per the "no dummy data" requirement.
+ */
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import RenderBlocks from '@/blocks/RenderBlocks.astro'
+import { getHomePage } from '@/lib/wp'
+import { mapHomeSections } from '@/lib/home'
+import { asLang } from '@/lib/i18n'
+
+const lang = asLang(Astro.params.lang)
+const page = await getHomePage()
+const sections = page ? await mapHomeSections(page.acf, lang) : []
+---
+<LangLayout lang={lang} title={page?.title?.rendered}>
+  {page ? (
+    <RenderBlocks blocks={sections} lang={lang} />
+  ) : (
+    <div class="w" style="padding:120px 0;text-align:center">
+      <p>We couldn't load this page right now. Please try again shortly.</p>
+    </div>
+  )}
+</LangLayout>

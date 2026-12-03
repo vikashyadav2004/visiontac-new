@@ -1,0 +1,50 @@
+---
+/** Local-content version (rental form, support, …): address/phone from site settings. */
+import { getSettings, type Any } from '@/lib/content'
+import { dict, type Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import RichText from '@/components/RichText.astro'
+import ContactDetails from './ContactDetails.astro'
+import EnquiryForm from '@/components/EnquiryForm.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const t = dict(lang)
+const s = await getSettings(lang)
+const address = s.address.split('\n').filter(Boolean).join(', ')
+const sp = sectionProps(b.settings, { className: 'gx', id: 'enquiry' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <div class="ef2 rv">
+      <div class="ef2-side">
+        {b.tag ? <span class="tag">{b.tag}</span> : null}
+        {b.heading ? <h2>{b.heading}</h2> : null}
+        <RichText data={b.body} lang={lang} />
+        {b.showContactDetails ? <ContactDetails lang={lang} /> : null}
+        {b.showMap && address ? (
+          <div class="ef2-map">
+            <iframe
+              title={t.visit}
+              src={`https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`}
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+          </div>
+        ) : null}
+      </div>
+      <div class="ef2-form">
+        <EnquiryForm
+          type={b.formType || 'contact'}
+          lang={lang}
+          t={{ form: t.form }}
+          showCompany={b.showCompany}
+          showPhone={b.showPhone}
+          showDates={b.showDates}
+          submitLabel={b.submitLabel}
+          successMessage={b.successMessage}
+        />
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,19 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import Buttons from '@/blocks/Buttons.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const sp = sectionProps(b.settings, { className: 'fin' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    {b.heading ? <h2 class="rv">{b.heading}</h2> : null}
+    {b.text ? <p class="rv" style="--i:1">{b.text}</p> : null}
+    <div class="rv" style="--i:2">
+      <Buttons items={b.buttons} lang={lang} />
+    </div>
+  </div>
+</section>

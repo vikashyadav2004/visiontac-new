@@ -1,0 +1,27 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import Buttons from '@/blocks/Buttons.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w gx-sl">
+    <div class="gx-sl-head rv">
+      {b.tag ? <span class="tag">{b.tag}</span> : null}
+      {b.heading ? <h2>{b.heading}</h2> : null}
+      <Buttons items={b.buttons} lang={lang} />
+    </div>
+    <ul class="gx-sl-list">
+      {(b.items ?? []).map((it: Any, i: number) => (
+        <li class="rv" style={styleToString({ '--i': i % 4 })}>
+          <b>{it.title}</b>
+          {it.text ? <span>{it.text}</span> : null}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

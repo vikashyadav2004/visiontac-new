@@ -1,0 +1,18 @@
+---
+import { mediaUrl, type Any } from '@/lib/content'
+import { lh, type Lang } from '@/lib/i18n'
+import { bgUrl, sectionProps, styleToString } from '@/blocks/section'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const sp = sectionProps(b.settings, { className: 'bn' })
+const style = [sp.style, styleToString({ '--haz': bgUrl(mediaUrl(b.image)) })].filter(Boolean).join(';')
+---
+<section id={sp.id} class={sp.class} style={style}>
+  <div class="bg" data-p=""></div>
+  <div class="w">
+    {b.heading ? <h2 class="rv">{b.heading}</h2> : null}
+    {b.text ? <p class="rv" style="--i:1">{b.text}</p> : null}
+    {b.cta?.label ? <a class="btn mag rv" style="--i:2" href={lh(lang, b.cta.href)}>{b.cta.label}</a> : null}
+  </div>
+</section>

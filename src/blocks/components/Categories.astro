@@ -1,0 +1,20 @@
+---
+import { getCategories, type Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+import CategoryGrid from './CategoryGrid.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const all = await getCategories(lang)
+const parentId = b.parent?.documentId ?? null
+const cats = all.filter((c: Any) => (c.parent?.documentId ?? null) === parentId)
+const sp = sectionProps(b.settings)
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} intro={b.intro} />
+    <CategoryGrid cats={cats} lang={lang} />
+  </div>
+</section>

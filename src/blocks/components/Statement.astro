@@ -1,0 +1,22 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+
+export interface Props { b: Any; lang: Lang }
+const { b } = Astro.props
+const words = String(b.text ?? '').trim().split(/\s+/).filter(Boolean)
+const sp = sectionProps(b.settings, { className: 'sc' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <p class="scrub">
+      {words.map((w, i) => (
+        <>
+          <span>{w}</span>
+          {i < words.length - 1 ? ' ' : null}
+        </>
+      ))}
+    </p>
+  </div>
+</section>

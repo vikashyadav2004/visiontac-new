@@ -1,0 +1,69 @@
+---
+import { dict, lh, type Lang } from '@/lib/i18n'
+import type { Any } from '@/lib/content'
+import ProductCard from './ProductCard.astro'
+import SortSelect from './SortSelect.astro'
+
+export const SORTS: Record<string, string> = {
+  default: 'sortOrder:asc',
+  name: 'name:asc',
+  newest: 'createdAt:desc',
+}
+
+export interface Props {
+  lang: Lang
+  items: Any[]
+  total: number
+  page: number
+  pageCount: number
+  pageSize: number
+  sort: string
+  basePath: string
+  currency: string
+}
+const { lang, items, total, page, pageCount, pageSize, sort, basePath, currency } = Astro.props
+const t = dict(lang)
+const from = total ? (page - 1) * pageSize + 1 : 0
+const to = Math.min(page * pageSize, total)
+const hrefFor = (p: number) => {
+  const q = new URLSearchParams()
+  if (p > 1) q.set('page', String(p))
+  if (sort !== 'default') q.set('sort', sort)
+  const s = q.toString()
+  return lh(lang, `${basePath}${s ? `?${s}` : ''}`)
+}
+---
+<div class="ls-wrap">
+  <div class="tb">
+    <p>{t.showing(from, to, total)}</p>
+    {total > 1 ? (
+      <SortSelect
+        value={sort}
+        label={t.sortBy}
+        options={[
+          { value: 'default', label: t.sortDefault },
+          { value: 'name', label: t.sortName },
+          { value: 'newest', label: t.sortNewest },
+        ]}
+      />
+    ) : null}
+  </div>
+
+  {items.length ? (
+    <div class="pr">
+      {items.map((p, i) => <ProductCard p={p} lang={lang} i={i} currency={currency} />)}
+    </div>
+  ) : (
+    <p class="empty">{t.noProducts}</p>
+  )}
+
+  {pageCount > 1 ? (
+    <nav class="pg" aria-label="Pagination">
+      {page > 1 ? <a href={hrefFor(page - 1)} aria-label={t.previous}>←</a> : null}
+      {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) =>
+        n === page ? <span aria-current="page">{n}</span> : <a href={hrefFor(n)}>{n}</a>,
+      )}
+      {page < pageCount ? <a href={hrefFor(page + 1)} aria-label={t.next}>→</a> : null}
+    </nav>
+  ) : null}
+</div>

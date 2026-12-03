@@ -1,0 +1,31 @@
+---
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import PageHero from '@/components/PageHero.astro'
+import QuoteList from '@/components/QuoteList.astro'
+import { getSettings } from '@/lib/content'
+import { asLang, dict, lh } from '@/lib/i18n'
+
+const lang = asLang(Astro.params.lang)
+const t = dict(lang)
+const s = await getSettings(lang)
+---
+<LangLayout lang={lang} title={`${t.quoteTitle} | ${s.siteTitle}`} robotsNoIndex>
+  <PageHero lang={lang} title={t.quoteTitle} subtitle={t.quoteSubtitle} crumbs={[{ label: t.home, href: '/' }, { label: t.quote }]} />
+  <section class="gx gx-tight">
+    <div class="w">
+      <QuoteList
+        lang={lang}
+        productsHref={lh(lang, '/products')}
+        t={{
+          form: t.form,
+          quoteEmpty: t.quoteEmpty,
+          quantity: t.quantity,
+          remove: t.remove,
+          sendQuote: t.sendQuote,
+          continueBrowsing: t.continueBrowsing,
+        }}
+      />
+    </div>
+  </section>
+</LangLayout>

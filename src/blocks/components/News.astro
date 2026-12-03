@@ -1,0 +1,43 @@
+---
+/** Local-content version: pulls its own posts/events from src/data via src/lib/content.ts. */
+import { getArticles, getEvents, type Any } from '@/lib/content'
+import { dict, lh, type Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+import PostCard from '@/components/PostCard.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const [posts, events] = await Promise.all([
+  getArticles(lang, b.postsLimit || 3),
+  b.showEvents !== false ? getEvents(lang) : Promise.resolve([] as Any[]),
+])
+const t = dict(lang)
+const sp = sectionProps(b.settings, { style: { paddingTop: '20px' } })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} />
+    <div class="nw">
+      {posts.map((p: Any, i: number) => <PostCard p={p} lang={lang} i={i} />)}
+    </div>
+    <div class="nw-more rv">
+      <a class="btn o mag" href={lh(lang, '/blog')}>{t.allPosts}</a>
+    </div>
+    {events.length ? (
+      <div class="ev">
+        {events.map((e: Any) => (
+          <div class="rv">
+            <b>{e.date}</b>
+            <span>{e.description}</span>
+            {e.href ? (
+              <a href={lh(lang, e.href)} aria-label={e.date} style="text-decoration:none"><i>→</i></a>
+            ) : (
+              <i>→</i>
+            )}
+          </div>
+        ))}
+      </div>
+    ) : null}
+  </div>
+</section>

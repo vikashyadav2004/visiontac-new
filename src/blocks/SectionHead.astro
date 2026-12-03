@@ -1,0 +1,17 @@
+---
+export interface Props {
+  tag?: string
+  heading?: string
+  intro?: string
+  center?: boolean
+}
+const { tag, heading, intro, center } = Astro.props
+const show = Boolean(tag || heading || intro)
+---
+{show && (
+  <div class={`hd rv${center ? ' hd-c' : ''}`}>
+    {tag && <span class="tag">{tag}</span>}
+    {heading && <h2>{heading}</h2>}
+    {intro && <p>{intro}</p>}
+  </div>
+)}

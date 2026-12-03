@@ -1,0 +1,25 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b } = Astro.props
+const sp = sectionProps(b.settings)
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} />
+    <div class="sp">
+      <i></i>
+      {(b.steps ?? []).map((s: Any, i: number) => (
+        <div class="rv" style={i ? styleToString({ '--i': i }) : undefined}>
+          <b>{i + 1}</b>
+          <h3>{s.title}</h3>
+          {s.text ? <p>{s.text}</p> : null}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

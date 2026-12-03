@@ -1,0 +1,22 @@
+---
+import { mediaUrl, type Any } from '@/lib/content'
+import { dict, type Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import PageHero from '@/components/PageHero.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const t = dict(lang)
+const sp = sectionProps(b.settings)
+---
+<PageHero
+  id={sp.id}
+  className={sp.class}
+  style={sp.style}
+  lang={lang}
+  title={b.title}
+  subtitle={b.subtitle}
+  image={mediaUrl(b.image)}
+  crumbs={b.showBreadcrumb !== false ? [{ label: t.home, href: '/' }, { label: b.title }] : undefined}
+  facts={b.facts}
+/>

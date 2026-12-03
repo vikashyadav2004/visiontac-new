@@ -1,0 +1,39 @@
+---
+import { mediaUrl, type Any } from '@/lib/content'
+import { lh, type Lang } from '@/lib/i18n'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} intro={b.intro} />
+    <div class="gx-grid" style={styleToString({ '--cols': b.columns || 3 })}>
+      {(b.items ?? []).map((c: Any, i: number) => {
+        const src = mediaUrl(c.image)
+        return c.link?.href ? (
+          <a class="gx-card rv" href={lh(lang, c.link.href)} style={styleToString({ '--i': i % 4 })}>
+            {src ? <div class="gx-card-img"><img src={src} alt={c.image?.alternativeText ?? ''} /></div> : null}
+            <div class="gx-card-tx">
+              <h3>{c.title}</h3>
+              {c.text ? <p>{c.text}</p> : null}
+              {c.link?.label ? <span class="gx-more">{c.link.label}</span> : null}
+            </div>
+          </a>
+        ) : (
+          <div class="gx-card rv" style={styleToString({ '--i': i % 4 })}>
+            {src ? <div class="gx-card-img"><img src={src} alt={c.image?.alternativeText ?? ''} /></div> : null}
+            <div class="gx-card-tx">
+              <h3>{c.title}</h3>
+              {c.text ? <p>{c.text}</p> : null}
+              {c.link?.label ? <span class="gx-more">{c.link.label}</span> : null}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  </div>
+</section>

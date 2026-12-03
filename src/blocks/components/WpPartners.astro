@@ -1,0 +1,35 @@
+---
+/**
+ * About Us "Best-of-breed manufacturers" block fed directly from the
+ * WordPress API response (partner_logos.logos), respecting each slot's
+ * `enabled` flag. Same markup/CSS as Partners.astro.
+ */
+import type { Any } from '@/lib/content'
+import { sectionProps, styleToString } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+
+export interface Props { b: Any }
+const { b } = Astro.props
+const partners: Any[] = b.partners ?? []
+const sp = sectionProps(b.settings, { className: 'gx' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} intro={b.intro} center />
+    <div class="ptg">
+      {partners.map((p: Any, i: number) => {
+        const src = p.logo?.url || (p.logoFile ? `/images/${p.logoFile}` : '')
+        const body = src ? <img src={src} alt={p.name} loading="lazy" /> : <span class="pt-name">{p.name}</span>
+        return p.url ? (
+          <a class="pt rv" href={p.url} target="_blank" rel="noopener noreferrer" style={styleToString({ '--i': i % 4 })} title={p.name}>
+            {body}
+          </a>
+        ) : (
+          <div class="pt rv" style={styleToString({ '--i': i % 4 })} title={p.name}>
+            {body}
+          </div>
+        )
+      })}
+    </div>
+  </div>
+</section>

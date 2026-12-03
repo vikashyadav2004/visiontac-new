@@ -1,0 +1,107 @@
+---
+/**
+ * Site navigation. Ported from src/components/Header.tsx + HeaderClient.tsx.
+ * The language switch is pure markup (Astro already knows the current path
+ * at render time, so it needs no client JS); the quote badge count and the
+ * mobile-menu toggle are the only genuinely interactive bits, wired by
+ * src/scripts/header.ts.
+ */
+import type { Any, Settings } from '@/lib/content'
+import { dict, lh, LOCALES, type Lang } from '@/lib/i18n'
+
+export interface Props {
+  s: Settings
+  lang: Lang
+  tree: Any[]
+}
+const { s, lang, tree } = Astro.props
+const t = dict(lang)
+const items: Any[] = s.navItems ?? []
+const catHref = (path: string[]) => `/products/${path.join('/')}`
+
+const pathname = Astro.url.pathname || `/${lang}`
+const rest = pathname.replace(/^\/[a-z]{2}(?=\/|$)/, '')
+---
+<nav class="nav" id="nav">
+  <a href={lh(lang, '/')} class="nav-logo">
+    <img src={s.logo} alt={s.siteTitle} />
+  </a>
+  <ul>
+    {items.map((it) => {
+      const hasDd = (it.showProductCategories && tree.length) || it.children?.length
+      return (
+        <li class={hasDd ? 'has-dd' : undefined}>
+          <a href={lh(lang, it.href)}>{it.label}</a>
+          {hasDd ? (
+            it.showProductCategories && tree.length ? (
+              <div class="dd dd-mega">
+                {tree.map((top: Any) => (
+                  <div>
+                    <a class="dd-h" href={lh(lang, catHref([top.slug]))}>{top.name}</a>
+                    {top.kids.map((k: Any) => (
+                      <a href={lh(lang, catHref([top.slug, k.slug]))}>{k.name}</a>
+                    ))}
+                  </div>
+                ))}
+                <a class="dd-all" href={lh(lang, '/products')}>{t.allProducts} →</a>
+              </div>
+            ) : it.children?.length ? (
+              <div class="dd">
+                {it.children.map((c: Any) => (
+                  <a href={lh(lang, c.href)}>{c.label}</a>
+                ))}
+              </div>
+            ) : null
+          ) : null}
+        </li>
+      )
+    })}
+  </ul>
+  <div class="nav-tools">
+    <a class="nav-ic" href={lh(lang, '/search')} aria-label={t.search} title={t.search}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5"></circle>
+        <path d="M16 16l4.5 4.5"></path>
+      </svg>
+    </a>
+    <a class="nav-ic" id="quote-badge" href={lh(lang, '/quote')} aria-label={t.quote} title={t.quote}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 7h12l-1 13H7L6 7z"></path>
+        <path d="M9 7a3 3 0 016 0"></path>
+      </svg>
+      <span class="nav-n" id="quote-badge-n" hidden></span>
+    </a>
+    <div class="ls" role="group" aria-label="Language">
+      {LOCALES.map((l) => (
+        <a href={`/${l}${rest}`} class={l === lang ? 'on' : undefined} hreflang={l} lang={l} aria-current={l === lang ? 'true' : undefined}>
+          {l.toUpperCase()}
+        </a>
+      ))}
+    </div>
+    {s.navCta?.label ? (
+      <a class="btn mag nav-cta" href={lh(lang, s.navCta.href)}>{s.navCta.label}</a>
+    ) : null}
+    <button type="button" class="nav-burger" id="nav-burger" aria-expanded="false" aria-label={t.menu}>
+      <span></span>
+      <span></span>
+    </button>
+    <div class="mm" id="mm" data-close-label={t.close}>
+      <div class="mm-in">
+        {items.map((it: Any) => (
+          <div class="mm-group">
+            <a class="mm-top" href={lh(lang, it.href)}>{it.label}</a>
+            {it.showProductCategories
+              ? tree.map((top: Any) => (
+                  <a href={lh(lang, catHref([top.slug]))}>{top.name}</a>
+                ))
+              : (it.children ?? []).map((c: Any) => (
+                  <a href={lh(lang, c.href)}>{c.label}</a>
+                ))}
+          </div>
+        ))}
+        {s.navCta?.label ? <a class="btn" href={lh(lang, s.navCta.href)}>{s.navCta.label}</a> : null}
+      </div>
+    </div>
+  </div>
+</nav>
+<script src="../scripts/header.ts"></script>

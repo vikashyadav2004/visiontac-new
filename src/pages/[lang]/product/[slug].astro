@@ -1,0 +1,191 @@
+---
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import Breadcrumbs from '@/components/Breadcrumbs.astro'
+import ProductGallery from '@/components/ProductGallery.astro'
+import ProductCard from '@/components/ProductCard.astro'
+import QuoteButton from '@/components/QuoteButton.astro'
+import EnquiryForm from '@/components/EnquiryForm.astro'
+import RenderBlocks from '@/blocks/RenderBlocks.astro'
+import RichText from '@/components/RichText.astro'
+import ContactDetails from '@/blocks/components/ContactDetails.astro'
+import { categoryChain, categoryHref, formatPrice, getDesign, getProduct, getProducts, getSettings, mediaUrl, type Any } from '@/lib/content'
+import { asLang, dict, lh } from '@/lib/i18n'
+
+const lang = asLang(Astro.params.lang)
+const slug = Astro.params.slug as string
+const t = dict(lang)
+const { data: product } = await getProduct(slug, lang)
+if (!product) return Astro.rewrite('/404')
+
+const [design, s] = await Promise.all([getDesign(), getSettings(lang)])
+const primaryCat = product.categories?.[0]
+const chain = primaryCat ? await categoryChain(lang, primaryCat) : []
+
+const crumbs = [
+  { label: t.home, href: '/' },
+  { label: t.products, href: '/products' },
+  ...chain.map((c: Any, i: number) => ({ label: c.name, href: categoryHref(chain.slice(0, i + 1)) })),
+  { label: product.name },
+]
+
+const images = [product.image, ...(product.gallery ?? [])]
+  .filter(Boolean)
+  .map((m: Any) => ({ src: mediaUrl(m), alt: m.alternativeText || '' }))
+  .filter((m) => m.src)
+const mainImg = mediaUrl(product.image)
+
+const onSale = product.showPrice && product.salePrice != null && product.price != null && Number(product.salePrice) < Number(product.price)
+const brochure = mediaUrl(product.brochure)
+const specs: Any[] = (product.specs ?? []).filter((spec: Any) => spec.label || spec.value)
+const hasOverview = (Array.isArray(product.description) && product.description.length) || specs.length
+
+let related: Any[] = (product.related ?? []).filter((r: Any) => r.slug !== product.slug)
+if (!related.length && primaryCat?.slug) {
+  related = (await getProducts(lang, { category: primaryCat.slug, pageSize: 4 })).items.filter((r) => r.slug !== product.slug).slice(0, 3)
+}
+
+const shareImage = mediaUrl(product.seo?.shareImage) || mainImg
+---
+<LangLayout
+  lang={lang}
+  title={product.seo?.metaTitle || `${product.name} | ${s.siteTitle}`}
+  description={product.seo?.metaDescription || product.shortDescription}
+  shareImage={shareImage}
+>
+  <header class="pd">
+    <div class="w pd-grid">
+      <div class="pd-info">
+        <Breadcrumbs items={crumbs} lang={lang} />
+        {product.brand ? <span class="tag">{product.brand}</span> : null}
+        <h1>{product.name}</h1>
+        {product.tagline ? <p class="pd-tagline">{product.tagline}</p> : null}
+        {product.shortDescription ? <p class="pd-short">{product.shortDescription}</p> : null}
+
+        <div class="pd-meta">
+          <span class={`av av-${product.availability || 'onRequest'}`}>
+            <i></i>
+            {t.availability[product.availability || 'onRequest']}
+          </span>
+          {product.showPrice && product.price != null ? (
+            <span class="pd-price">
+              {onSale ? (
+                <>
+                  <del>{formatPrice(product.price, design.currency, lang)}</del>
+                  <b>{formatPrice(product.salePrice, design.currency, lang)}</b>
+                </>
+              ) : (
+                <b>{formatPrice(product.price, design.currency, lang)}</b>
+              )}
+            </span>
+          ) : (
+            <span class="pd-price muted">{t.priceOnRequest}</span>
+          )}
+          {product.sku ? <span class="pd-sku">{t.sku}: {product.sku}</span> : null}
+        </div>
+
+        <div class="cta">
+          {product.canQuote !== false ? (
+            <QuoteButton slug={product.slug} name={product.name} image={mainImg} label={t.addToQuote} addedLabel={t.inQuote} />
+          ) : null}
+          {product.canRent ? (
+            <a class="btn o mag" href={lh(lang, `/rental-form?product=${encodeURIComponent(product.name)}`)}>{t.rent}</a>
+          ) : null}
+          {product.showEnquiryForm !== false ? (
+            <a class="btn o mag" href="#enquiry">{t.getInTouch}</a>
+          ) : null}
+        </div>
+        {brochure ? (
+          <a class="pd-brochure" href={brochure} target="_blank" rel="noopener noreferrer">↓ {t.brochure}</a>
+        ) : null}
+      </div>
+      <ProductGallery images={images} name={product.name} />
+    </div>
+  </header>
+
+  <section class="pg-glance">
+    <div class="w">
+      <dl>
+        {product.brand ? (
+          <div>
+            <dt>{t.brand}</dt>
+            <dd>{product.brand}</dd>
+          </div>
+        ) : null}
+        {chain.length ? (
+          <div>
+            <dt>{t.category}</dt>
+            <dd><a href={lh(lang, categoryHref(chain))}>{chain[chain.length - 1].name}</a></dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>{t.availabilityLabel}</dt>
+          <dd>{t.availability[product.availability || 'onRequest']}</dd>
+        </div>
+        <div>
+          <dt>{t.options}</dt>
+          <dd>{product.canRent ? t.buyOrRent : t.buy}</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  {hasOverview ? (
+    <section class="gx">
+      <div class={`w pd-ov${specs.length && product.description?.length ? '' : ' is-single'}`}>
+        {product.description?.length ? (
+          <div class="rv">
+            <span class="tag">{t.overview}</span>
+            <RichText data={product.description} lang={lang} />
+          </div>
+        ) : null}
+        {specs.length ? (
+          <div class="specs rv" style="--i:1">
+            <h3>{t.specifications}</h3>
+            <dl>
+              {specs.map((spec: Any) => (
+                <div>
+                  <dt>{spec.label}</dt>
+                  <dd>{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  ) : null}
+
+  <RenderBlocks blocks={product.sections} lang={lang} />
+
+  {product.showEnquiryForm !== false ? (
+    <section class="gx" id="enquiry">
+      <div class="w">
+        <div class="ef2 rv">
+          <div class="ef2-side">
+            <span class="tag">{t.getInTouch}</span>
+            <h2>{t.enquiryHeading(product.name)}</h2>
+            <p>{t.enquiryText}</p>
+            <ContactDetails lang={lang} />
+          </div>
+          <div class="ef2-form">
+            <EnquiryForm type="product" lang={lang} t={{ form: t.form }} product={product.name} />
+          </div>
+        </div>
+      </div>
+    </section>
+  ) : null}
+
+  {related.length ? (
+    <section class="lt">
+      <div class="w">
+        <div class="hd rv">
+          <h2>{t.related}</h2>
+        </div>
+        <div class="pr">
+          {related.map((r: Any, i: number) => <ProductCard p={r} lang={lang} i={i} currency={design.currency} />)}
+        </div>
+      </div>
+    </section>
+  ) : null}
+</LangLayout>

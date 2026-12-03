@@ -1,0 +1,30 @@
+---
+import { getDesign, getProducts, type Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+import SectionHead from '@/blocks/SectionHead.astro'
+import ProductCard from '@/components/ProductCard.astro'
+
+export interface Props { b: Any; lang: Lang }
+const { b, lang } = Astro.props
+
+const count = b.count || 3
+let items: Any[] = []
+if (b.mode === 'selected') items = b.selected ?? []
+else if (b.mode === 'category' && b.category?.slug) items = (await getProducts(lang, { category: b.category.slug, pageSize: count })).items
+else if (b.mode === 'featured') items = (await getProducts(lang, { featured: true, pageSize: count })).items
+if (!items.length) items = (await getProducts(lang, { pageSize: count })).items
+const { currency } = await getDesign()
+
+const sp = sectionProps(b.settings, { className: 'lt' })
+---
+<section id={sp.id} class={sp.class} style={sp.style}>
+  <div class="w">
+    <SectionHead tag={b.tag} heading={b.heading} intro={b.intro} />
+    <div class="pr">
+      {items.map((p: Any, i: number) => (
+        <ProductCard p={p} lang={lang} i={i} currency={currency} />
+      ))}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,14 @@
+---
+import type { Any } from '@/lib/content'
+import type { Lang } from '@/lib/i18n'
+import { sectionProps } from '@/blocks/section'
+
+export interface Props { b: Any; lang: Lang }
+const { b } = Astro.props
+const sp = sectionProps(b.settings, { className: 'big' })
+const row = (r: Any[] = []) => [...r, ...r]
+---
+<div id={sp.id} class={sp.class} style={sp.style} aria-hidden="true">
+  {b.row1?.length ? <div>{row(b.row1).map((w) => <span>{w.word}</span>)}</div> : null}
+  {b.row2?.length ? <div>{row(b.row2).map((w) => <span>{w.word}</span>)}</div> : null}
+</div>

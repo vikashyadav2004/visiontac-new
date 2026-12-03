@@ -1,0 +1,26 @@
+---
+/**
+ * Catch-all for locally authored CMS/block pages (rental-form, support, …).
+ * Home, About Us and Contact Us have their own API-wired pages and are no
+ * longer in src/data/site.ts's `pages` object. Ported from
+ * src/app/[lang]/[[...slug]]/page.tsx.
+ */
+export const prerender = false
+import LangLayout from '@/layouts/LangLayout.astro'
+import RenderBlocks from '@/blocks/RenderBlocks.astro'
+import { getPage, getSettings } from '@/lib/content'
+import { asLang } from '@/lib/i18n'
+
+const lang = asLang(Astro.params.lang)
+const slugParam = Astro.params.slug
+const slug = Array.isArray(slugParam) ? slugParam.join('/') : slugParam || ''
+
+const [{ data: page }, settings] = await Promise.all([getPage(slug, lang), getSettings(lang)])
+
+if (!page) {
+  return Astro.rewrite('/404')
+}
+---
+<LangLayout lang={lang} title={page.title ? `${page.title} | ${settings.siteTitle}` : settings.siteTitle} description={page.seo?.metaDescription}>
+  <RenderBlocks blocks={page.sections} lang={lang} />
+</LangLayout>
