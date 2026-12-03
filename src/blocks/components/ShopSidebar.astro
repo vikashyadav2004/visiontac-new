@@ -6,32 +6,75 @@ import Icon from '@/components/Icon.astro'
 export interface Props { lang: Lang; current?: string }
 const { lang, current } = Astro.props
 const t = dict(lang)
-const [tree, counts, total] = await Promise.all([getCategoryTree(lang), categoryCounts(lang), getProducts(lang, { pageSize: 1 })])
+const [tree, counts, total] = await Promise.all([
+  getCategoryTree(lang),
+  categoryCounts(lang),
+  getProducts(lang, { pageSize: 1 }),
+])
 
-function renderNode(c: Any, path: Any[]): string {
-  const chain = [...path, c]
-  const href = lh(lang, categoryHref(chain))
-  const kids = (c.kids ?? []).map((k: Any) => renderNode(k, chain)).join('')
-  const cls = c.slug === current ? ' class="on"' : ''
-  const current_ = c.slug === current ? ' aria-current="page"' : ''
-  return `<li><a href="${href}"${cls}${current_}><span>${escapeHtml(c.name)}</span><em>${counts[c.slug] ?? 0}</em></a>${kids ? `<ul>${kids}</ul>` : ''}</li>`
+interface TreeItem {
+  node: Any
+  chain: Any[]
 }
-function escapeHtml(s: string) {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+function flattenOrKeepTree(nodes: Any[], path: Any[] = []): { node: Any; chain: Any[]; kids: Any[] }[] {
+  return nodes.map((c: Any) => {
+    const chain = [...path, c]
+    return {
+      node: c,
+      chain,
+      kids: c.kids ?? [],
+    }
+  })
 }
-const treeHtml = tree.map((c: Any) => renderNode(c, [])).join('')
+
+const topItems = flattenOrKeepTree(tree, [])
 ---
 <aside class="sb">
   <nav class="sb-cats" aria-label={t.subcategories}>
     <h3>{t.subcategories}</h3>
     <ul>
       <li>
-        <a href={lh(lang, '/products')} class={!current ? 'on' : undefined} aria-current={!current ? 'page' : undefined}>
+        <a
+          href={lh(lang, '/products')}
+          class={!current ? 'on' : undefined}
+          aria-current={!current ? 'page' : undefined}
+        >
           <span>{t.allProducts}</span>
           <em>{total.total}</em>
         </a>
       </li>
-      <Fragment set:html={treeHtml} />
+      {topItems.map(({ node, chain, kids }) => (
+        <li>
+          <a
+            href={lh(lang, categoryHref(chain))}
+            class={node.slug === current ? 'on' : undefined}
+            aria-current={node.slug === current ? 'page' : undefined}
+          >
+            <span>{node.name}</span>
+            <em>{counts[node.slug] ?? 0}</em>
+          </a>
+          {kids.length > 0 && (
+            <ul>
+              {kids.map((k: Any) => {
+                const kChain = [...chain, k]
+                return (
+                  <li>
+                    <a
+                      href={lh(lang, categoryHref(kChain))}
+                      class={k.slug === current ? 'on' : undefined}
+                      aria-current={k.slug === current ? 'page' : undefined}
+                    >
+                      <span>{k.name}</span>
+                      <em>{counts[k.slug] ?? 0}</em>
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </li>
+      ))}
     </ul>
   </nav>
   <div class="sb-help">
