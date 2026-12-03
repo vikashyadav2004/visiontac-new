@@ -15,7 +15,7 @@ import { asLang } from '@/lib/i18n'
 const lang = asLang(Astro.params.lang)
 const page = await getHomePage()
 const sections = page ? await mapHomeSections(page.acf, lang) : []
-return Astro.redirect('/en', 307)
+
 ---
 <LangLayout lang={lang} title={page?.title?.rendered}>
   {page ? (
