@@ -4,6 +4,7 @@ import vercel from '@astrojs/vercel'
 export default defineConfig({
   output: 'server',
   adapter: vercel(),
-  server: { port: 3000 },
-  trailingSlash: 'ignore',
+  redirects: {
+    '/': '/en',
+  },
 })
