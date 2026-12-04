@@ -4,10 +4,13 @@ import LangLayout from '@/layouts/LangLayout.astro'
 import BlogIndex from '@/components/BlogIndex.astro'
 import { getSettings } from '@/lib/content'
 import { asLang, dict } from '@/lib/i18n'
+import { getBlogPage } from '@/lib/wp'
 
 const lang = asLang(Astro.params.lang)
-const [s, t] = [await getSettings(lang), dict(lang)]
+const [s, t, page] = [await getSettings(lang), dict(lang), await getBlogPage()]
+const title = page?.acf?.hero?.heading || t.blogTitle
+const description = page?.acf?.hero?.description || t.blogSubtitle
 ---
-<LangLayout lang={lang} title={`${t.blog} | ${s.siteTitle}`} description={t.blogSubtitle}>
+<LangLayout lang={lang} title={`${title} | ${s.siteTitle}`} description={description}>
   <BlogIndex lang={lang} />
 </LangLayout>

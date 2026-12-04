@@ -375,3 +375,104 @@ export interface WpContactAcf {
 }
 
 export type WpContactPage = WpPage<WpContactAcf>
+
+/* ------------------------------------------------------------------ */
+/* Blog index ("blog") – chrome only; actual posts come from the       */
+/* standard wp/v2/posts + wp/v2/categories endpoints (see src/lib/blog.ts) */
+/* ------------------------------------------------------------------ */
+
+export interface WpBlogHero {
+  enabled: boolean
+  show_breadcrumb: boolean
+  breadcrumb_home_label: string
+  breadcrumb_label: string
+  heading: string
+  description: string
+  background_image: WpImageField
+  background_color: string
+  accent_color: string
+  show_grid: boolean
+}
+
+export interface WpArticleListing {
+  enabled: boolean
+  show_filters: boolean
+  all_label: string
+  categories: string[]
+  posts_per_page: number
+  show_category: boolean
+  show_date: boolean
+  show_excerpt: boolean
+  show_reading_time: boolean
+  read_more_label: string
+  enable_pagination: boolean
+  empty_message: string
+  load_more_label: string
+}
+
+export interface WpFeaturedArticle {
+  enabled: boolean
+  post: string
+  badge_label: string
+  show_category: boolean
+  show_date: boolean
+  show_reading_time: boolean
+  show_excerpt: boolean
+  read_more_label: string
+}
+
+export interface WpBlogEvent {
+  enabled: boolean
+  date_label: string
+  title: string
+  description: string
+  venue: string
+  location: string
+  start_date: string | null
+  end_date: string | null
+  url: string
+}
+
+export interface WpUpcomingEvents {
+  enabled: boolean
+  heading: string
+  hide_past_events: boolean
+  empty_message: string
+  events: Record<'event_1' | 'event_2' | 'event_3', WpBlogEvent>
+}
+
+export interface WpBlogAcf {
+  hero: WpBlogHero
+  article_listing: WpArticleListing
+  featured_article: WpFeaturedArticle
+  upcoming_events: WpUpcomingEvents
+  final_cta: WpFinalCta
+}
+
+export type WpBlogPage = WpPage<WpBlogAcf>
+
+/* ------------------------------------------------------------------ */
+/* Standard wp/v2/posts + wp/v2/categories (actual blog content)       */
+/* ------------------------------------------------------------------ */
+
+export interface WpRestPost {
+  id: number
+  slug: string
+  date: string
+  title: WpRendered
+  excerpt: WpRendered
+  content: WpRendered
+  categories: number[]
+  _embedded?: {
+    'wp:featuredmedia'?: { source_url?: string; alt_text?: string }[]
+    'wp:term'?: { id: number; slug: string; name: string; taxonomy: string }[][]
+    author?: { name?: string }[]
+  }
+}
+
+export interface WpRestCategory {
+  id: number
+  slug: string
+  name: string
+  count: number
+}

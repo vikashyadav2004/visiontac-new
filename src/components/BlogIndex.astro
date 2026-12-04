@@ -1,7 +1,15 @@
 ---
-/** The blog page: featured article, category filter, article grid, events. Ported from src/components/BlogIndex.tsx. */
-import { formatDate, getEvents, getPostCategories, getPosts, mediaUrl, type Any } from '@/lib/content'
+/**
+ * The blog page: featured article, category filter, article grid, events –
+ * chrome comes from the "blog" page's ACF (wp/v2/pages?slug=blog, see
+ * src/lib/wp.ts getBlogPage), actual posts/categories from the standard
+ * wp/v2/posts + wp/v2/categories endpoints (src/lib/blog.ts). No local
+ * src/data/posts.ts content is used.
+ */
 import { dict, lh, type Lang } from '@/lib/i18n'
+import { formatDate } from '@/lib/content'
+import { getBlogPage, isEnabled } from '@/lib/wp'
+import { getWpCategories, getWpPosts } from '@/lib/blog'
 import PageHero from './PageHero.astro'
 import PostCard from './PostCard.astro'
 import Contact from '@/blocks/components/Contact.astro'
@@ -9,77 +17,126 @@ import Contact from '@/blocks/components/Contact.astro'
 export interface Props { lang: Lang; category?: string }
 const { lang, category } = Astro.props
 const t = dict(lang)
-const [posts, events] = await Promise.all([getPosts(lang, { category }), getEvents(lang)])
-const cats = getPostCategories(lang)
+
+const img = (file: string, alt = '') => ({ url: `/images/${file}`, alternativeText: alt })
+const imageOr = (apiUrl: string, file: string, alt = '') => (apiUrl ? { url: apiUrl, alternativeText: alt } : img(file, alt))
+
+const page = await getBlogPage()
+const acf = page?.acf
+const hero = acf?.hero
+const listing = acf?.article_listing
+const featuredCfg = acf?.featured_article
+const eventsCfg = acf?.upcoming_events
+const ctaCfg = acf?.final_cta
+
+const allCategories = await getWpCategories()
+const allowedSlugs = listing?.categories?.length ? new Set(listing.categories) : null
+const cats = allCategories.filter((c) => !allowedSlugs || allowedSlugs.has(c.slug))
 const current = cats.find((c) => c.slug === category)
-const [featured, ...rest] = category ? [null, ...posts] : posts
+
+const posts = await getWpPosts({ category, perPage: listing?.posts_per_page || 100 })
+const showFeatured = !category && isEnabled(featuredCfg) && posts.length > 0
+const [featured, ...rest] = showFeatured ? posts : [null, ...posts]
 
 const crumbs = [
-  { label: t.home, href: '/' },
-  { label: t.blog, href: current ? '/blog' : undefined },
-  ...(current ? [{ label: current.label }] : []),
+  { label: hero?.breadcrumb_home_label || t.home, href: '/' },
+  ...(current ? [{ label: hero?.breadcrumb_label || t.blog, href: '/blog' }, { label: current.name }] : []),
 ]
+
+const title = current ? current.name : hero?.heading
+const subtitle = current ? undefined : hero?.description
+
+const now = eventsCfg?.hide_past_events ? Date.now() : null
+const events = Object.values(eventsCfg?.events ?? {})
+  .filter((e) => isEnabled(e))
+  .filter((e) => (now === null || !e.end_date ? true : new Date(e.end_date).getTime() >= now))
+  .map((e) => {
+    const venueLine = [e.venue, e.location].filter(Boolean).join(', ')
+    const description = [e.title, [e.description, venueLine].filter(Boolean).join('. ')].filter(Boolean).join(': ')
+    return { dateLabel: e.date_label, description, url: e.url }
+  })
 ---
-<PageHero lang={lang} title={current ? current.label : t.blogTitle} subtitle={current ? undefined : t.blogSubtitle} crumbs={crumbs} />
+<PageHero lang={lang} title={title || t.blogTitle} subtitle={subtitle} crumbs={hero?.show_breadcrumb !== false ? crumbs : undefined} />
 
-<section class="gx gx-tight">
-  <div class="w">
-    <nav class="chips" aria-label={t.blog}>
-      <a href={lh(lang, '/blog')} class={!category ? 'on' : undefined} aria-current={!category ? 'page' : undefined}>
-        {t.allCategories}
-      </a>
-      {cats.map((c) => (
-        <a
-          href={lh(lang, `/blog/category/${c.slug}`)}
-          class={c.slug === category ? 'on' : undefined}
-          aria-current={c.slug === category ? 'page' : undefined}
-        >
-          {c.label}
-        </a>
-      ))}
-    </nav>
+{listing && isEnabled(listing) ? (
+  <section class="gx gx-tight">
+    <div class="w">
+      {listing.show_filters !== false ? (
+        <nav class="chips" aria-label={hero?.breadcrumb_label || t.blog}>
+          <a href={lh(lang, '/blog')} class={!category ? 'on' : undefined} aria-current={!category ? 'page' : undefined}>
+            {listing.all_label || t.allCategories}
+          </a>
+          {cats.map((c) => (
+            <a
+              href={lh(lang, `/blog/category/${c.slug}`)}
+              class={c.slug === category ? 'on' : undefined}
+              aria-current={c.slug === category ? 'page' : undefined}
+            >
+              {c.name}
+            </a>
+          ))}
+        </nav>
+      ) : null}
 
-    {featured ? (
-      <article class="bf rv">
-        <a class="bf-img" href={lh(lang, `/blog/${featured.slug}`)} tabindex="-1" aria-hidden="true">
-          <img src={mediaUrl(featured.image)} alt="" />
-          <span class="bf-badge">{t.featured}</span>
-        </a>
-        <div class="bf-tx">
-          <div class="po-meta">
-            <b>{featured.categoryLabel}</b>
-            <time datetime={featured.date}>{formatDate(featured.date, lang)}</time>
-            <span>{t.minRead(featured.readMinutes)}</span>
+      {featured ? (
+        <article class="bf rv">
+          <a class="bf-img" href={lh(lang, `/blog/${featured.slug}`)} tabindex="-1" aria-hidden="true">
+            <img src={imageOr(featured.image.url, 'news-events.jpg').url} alt="" />
+            <span class="bf-badge">{featuredCfg?.badge_label || t.featured}</span>
+          </a>
+          <div class="bf-tx">
+            <div class="po-meta">
+              {featuredCfg?.show_category !== false ? <b>{featured.categoryLabel}</b> : null}
+              {featuredCfg?.show_date !== false ? <time datetime={featured.date}>{formatDate(featured.date, lang)}</time> : null}
+              {featuredCfg?.show_reading_time !== false ? <span>{t.minRead(featured.readMinutes)}</span> : null}
+            </div>
+            <h2><a href={lh(lang, `/blog/${featured.slug}`)}>{featured.title}</a></h2>
+            {featuredCfg?.show_excerpt !== false ? <p>{featured.excerpt}</p> : null}
+            <a class="btn mag" href={lh(lang, `/blog/${featured.slug}`)}>{featuredCfg?.read_more_label || t.readMore}</a>
           </div>
-          <h2><a href={lh(lang, `/blog/${featured.slug}`)}>{featured.title}</a></h2>
-          <p>{featured.excerpt}</p>
-          <a class="btn mag" href={lh(lang, `/blog/${featured.slug}`)}>{t.readMore}</a>
+        </article>
+      ) : null}
+
+      {rest.length ? (
+        <div class="nw">
+          {rest.map((p, i) => (
+            <PostCard
+              p={{
+                title: p.title,
+                excerpt: listing.show_excerpt !== false ? p.excerpt : undefined,
+                image: imageOr(p.image.url, 'news-events.jpg'),
+                href: `/blog/${p.slug}`,
+                date: listing.show_date !== false ? p.date : undefined,
+                categoryLabel: listing.show_category !== false ? p.categoryLabel : undefined,
+              }}
+              lang={lang}
+              i={i}
+            />
+          ))}
         </div>
-      </article>
-    ) : null}
+      ) : !featured ? (
+        <p class="empty">{listing.empty_message || t.noPosts}</p>
+      ) : null}
+    </div>
+  </section>
+) : null}
 
-    {rest.length ? (
-      <div class="nw">
-        {rest.map((p: Any, i: number) => <PostCard p={p} lang={lang} i={i} />)}
-      </div>
-    ) : !featured ? (
-      <p class="empty">{t.noPosts}</p>
-    ) : null}
-  </div>
-</section>
-
-{!category && events.length ? (
+{!category && eventsCfg && isEnabled(eventsCfg) && events.length ? (
   <section class="gx" id="events">
     <div class="w">
       <div class="hd rv">
-        <h2>{t.upcomingEvents}</h2>
+        <h2>{eventsCfg.heading}</h2>
       </div>
       <div class="ev">
-        {events.map((e: Any) => (
+        {events.map((e) => (
           <div class="rv">
-            <b>{e.date}</b>
+            <b>{e.dateLabel}</b>
             <span>{e.description}</span>
-            <i>→</i>
+            {e.url ? (
+              <a href={lh(lang, e.url)} aria-label={e.dateLabel} style="text-decoration:none"><i>→</i></a>
+            ) : (
+              <i>→</i>
+            )}
           </div>
         ))}
       </div>
@@ -87,7 +144,16 @@ const crumbs = [
   </section>
 ) : null}
 
-<Contact
-  lang={lang}
-  b={{ heading: t.postCtaTitle, text: t.postCtaText, buttons: [{ label: t.contactUs, href: '/contact-us' }, { label: t.products, href: '/products' }] }}
-/>
+{ctaCfg && isEnabled(ctaCfg) ? (
+  <Contact
+    lang={lang}
+    b={{
+      heading: ctaCfg.heading,
+      text: ctaCfg.description,
+      buttons: [
+        ctaCfg.button_text ? { label: ctaCfg.button_text, href: ctaCfg.button_url } : null,
+        ctaCfg.secondary_button_text ? { label: ctaCfg.secondary_button_text, href: ctaCfg.secondary_button_url } : null,
+      ].filter(Boolean),
+    }}
+  />
+) : null}

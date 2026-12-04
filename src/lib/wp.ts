@@ -4,7 +4,7 @@
  * src/lib/home.ts, src/lib/about.ts and src/lib/contact.ts for the mapping
  * from these raw ACF fields into the props the ported UI blocks expect.
  */
-import type { WpAboutPage, WpContactPage, WpHomePage } from '@/types/wp'
+import type { WpAboutPage, WpBlogPage, WpContactPage, WpHomePage } from '@/types/wp'
 
 const BASE = (import.meta.env.WP_API_BASE_URL || 'https://myclientwebsite.com/headless/wp-json/wp/v2').replace(/\/+$/, '')
 
@@ -41,6 +41,7 @@ async function fetchPageBySlug<T>(slug: string): Promise<T | null> {
 export const getHomePage = () => fetchPageBySlug<WpHomePage>('homepage')
 export const getAboutPage = () => fetchPageBySlug<WpAboutPage>('about-us')
 export const getContactPage = () => fetchPageBySlug<WpContactPage>('contact-us')
+export const getBlogPage = () => fetchPageBySlug<WpBlogPage>('blog')
 
 /** `enabled` is only ever `false` for an explicitly disabled block/slot – treat a missing flag as enabled. */
 export const isEnabled = (v: { enabled?: boolean } | undefined | null) => v?.enabled !== false

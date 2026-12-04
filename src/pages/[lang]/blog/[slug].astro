@@ -3,36 +3,43 @@ export const prerender = false
 import LangLayout from '@/layouts/LangLayout.astro'
 import Breadcrumbs from '@/components/Breadcrumbs.astro'
 import PostCard from '@/components/PostCard.astro'
-import RichText from '@/components/RichText.astro'
-import { formatDate, getPost, getPosts, getSettings, mediaUrl, type Any } from '@/lib/content'
+import { formatDate, getSettings } from '@/lib/content'
 import { asLang, dict, lh } from '@/lib/i18n'
+import { getBlogPage, isEnabled } from '@/lib/wp'
+import { getWpPost, getWpPosts } from '@/lib/blog'
 
 const lang = asLang(Astro.params.lang)
 const slug = Astro.params.slug as string
 const t = dict(lang)
-const post = await getPost(slug, lang)
+const [post, blogPage] = await Promise.all([getWpPost(slug), getBlogPage()])
 if (!post) return Astro.rewrite('/404')
 
+const acf = blogPage?.acf
+const cta = acf?.final_cta
+const img = (file: string, alt = '') => ({ url: `/images/${file}`, alternativeText: alt })
+const imageOr = (apiUrl: string, file: string, alt = '') => (apiUrl ? { url: apiUrl, alternativeText: alt } : img(file, alt))
+const image = imageOr(post.image.url, 'news-events.jpg')
+
 const s = await getSettings(lang)
-const others = await getPosts(lang, { exclude: post.slug })
+const others = await getWpPosts({ excludeSlug: post.slug })
 const related = [...others.filter((o) => o.category === post.category), ...others.filter((o) => o.category !== post.category)].slice(0, 3)
 ---
-<LangLayout lang={lang} title={`${post.title} | ${s.siteTitle}`} description={post.excerpt} shareImage={mediaUrl(post.image)}>
+<LangLayout lang={lang} title={`${post.title} | ${s.siteTitle}`} description={post.excerpt} shareImage={image.url}>
   <header class="pst">
     <div class="w">
       <div class="pst-head">
-        <Breadcrumbs lang={lang} items={[{ label: t.home, href: '/' }, { label: t.blog, href: '/blog' }, { label: post.title }]} />
-        <a class="tag" href={lh(lang, `/blog/category/${post.category}`)}>{post.categoryLabel}</a>
+        <Breadcrumbs lang={lang} items={[{ label: acf?.hero?.breadcrumb_home_label || t.home, href: '/' }, { label: acf?.hero?.breadcrumb_label || t.blog, href: '/blog' }, { label: post.title }]} />
+        {post.categoryLabel ? <a class="tag" href={lh(lang, `/blog/category/${post.category}`)}>{post.categoryLabel}</a> : null}
         <h1>{post.title}</h1>
-        <p class="pst-lead">{post.excerpt}</p>
+        {post.excerpt ? <p class="pst-lead">{post.excerpt}</p> : null}
         <div class="po-meta">
           <time datetime={post.date}>{formatDate(post.date, lang)}</time>
           <span>{t.minRead(post.readMinutes)}</span>
-          <span>{post.author}</span>
+          {post.author ? <span>{post.author}</span> : null}
         </div>
       </div>
       <div class="pst-img">
-        <img src={mediaUrl(post.image)} alt={post.image?.alternativeText ?? ''} />
+        <img src={image.url} alt={image.alternativeText} />
       </div>
     </div>
   </header>
@@ -40,14 +47,16 @@ const related = [...others.filter((o) => o.category === post.category), ...other
   <section class="gx pst-main">
     <div class="w">
       <article class="pst-body">
-        <RichText data={post.body} lang={lang} />
-        <aside class="pst-cta">
-          <div>
-            <h3>{t.postCtaTitle}</h3>
-            <p>{t.postCtaText}</p>
-          </div>
-          <a class="btn mag" href={lh(lang, '/contact-us')}>{t.contactUs}</a>
-        </aside>
+        <div class="rt" set:html={post.contentHtml} />
+        {cta && isEnabled(cta) ? (
+          <aside class="pst-cta">
+            <div>
+              <h3>{cta.heading}</h3>
+              <p>{cta.description}</p>
+            </div>
+            {cta.button_text ? <a class="btn mag" href={lh(lang, cta.button_url || '/contact-us')}>{cta.button_text}</a> : null}
+          </aside>
+        ) : null}
         <a class="pst-back" href={lh(lang, '/blog')}>← {t.backToBlog}</a>
       </article>
     </div>
@@ -60,7 +69,7 @@ const related = [...others.filter((o) => o.category === post.category), ...other
           <h2>{t.relatedPosts}</h2>
         </div>
         <div class="nw">
-          {related.map((r: Any, i: number) => <PostCard p={r} lang={lang} i={i} />)}
+          {related.map((r, i) => <PostCard p={{ ...r, image: imageOr(r.image.url, 'news-events.jpg'), href: `/blog/${r.slug}` }} lang={lang} i={i} />)}
         </div>
       </div>
     </section>
