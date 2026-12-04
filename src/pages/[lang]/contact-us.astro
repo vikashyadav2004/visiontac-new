@@ -7,7 +7,7 @@ import { mapContactSections } from '@/lib/contact'
 import { asLang } from '@/lib/i18n'
 
 const lang = asLang(Astro.params.lang)
-const page = await getContactPage()
+const page = await getContactPage(lang)
 const sections = page ? mapContactSections(page.acf) : []
 ---
 <LangLayout lang={lang} title={page?.title?.rendered}>

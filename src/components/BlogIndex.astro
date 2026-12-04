@@ -21,7 +21,7 @@ const t = dict(lang)
 const img = (file: string, alt = '') => ({ url: `/images/${file}`, alternativeText: alt })
 const imageOr = (apiUrl: string, file: string, alt = '') => (apiUrl ? { url: apiUrl, alternativeText: alt } : img(file, alt))
 
-const page = await getBlogPage()
+const page = await getBlogPage(lang)
 const acf = page?.acf
 const hero = acf?.hero
 const listing = acf?.article_listing
@@ -29,12 +29,12 @@ const featuredCfg = acf?.featured_article
 const eventsCfg = acf?.upcoming_events
 const ctaCfg = acf?.final_cta
 
-const allCategories = await getWpCategories()
+const allCategories = await getWpCategories(lang)
 const allowedSlugs = listing?.categories?.length ? new Set(listing.categories) : null
 const cats = allCategories.filter((c) => !allowedSlugs || allowedSlugs.has(c.slug))
 const current = cats.find((c) => c.slug === category)
 
-const posts = await getWpPosts({ category, perPage: listing?.posts_per_page || 100 })
+const posts = await getWpPosts({ category, perPage: listing?.posts_per_page || 100 }, lang)
 const showFeatured = !category && isEnabled(featuredCfg) && posts.length > 0
 const [featured, ...rest] = showFeatured ? posts : [null, ...posts]
 

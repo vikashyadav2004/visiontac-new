@@ -11,7 +11,7 @@ import { getWpPost, getWpPosts } from '@/lib/blog'
 const lang = asLang(Astro.params.lang)
 const slug = Astro.params.slug as string
 const t = dict(lang)
-const [post, blogPage] = await Promise.all([getWpPost(slug), getBlogPage()])
+const [post, blogPage] = await Promise.all([getWpPost(slug, lang), getBlogPage(lang)])
 if (!post) return Astro.rewrite('/404')
 
 const acf = blogPage?.acf
@@ -21,7 +21,7 @@ const imageOr = (apiUrl: string, file: string, alt = '') => (apiUrl ? { url: api
 const image = imageOr(post.image.url, 'news-events.jpg')
 
 const s = await getSettings(lang)
-const others = await getWpPosts({ excludeSlug: post.slug })
+const others = await getWpPosts({ excludeSlug: post.slug }, lang)
 const related = [...others.filter((o) => o.category === post.category), ...others.filter((o) => o.category !== post.category)].slice(0, 3)
 ---
 <LangLayout lang={lang} title={`${post.title} | ${s.siteTitle}`} description={post.excerpt} shareImage={image.url}>

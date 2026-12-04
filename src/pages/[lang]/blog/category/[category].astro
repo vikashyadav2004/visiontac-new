@@ -8,7 +8,7 @@ import { getWpCategories } from '@/lib/blog'
 
 const lang = asLang(Astro.params.lang)
 const category = Astro.params.category as string
-const cats = await getWpCategories()
+const cats = await getWpCategories(lang)
 const cat = cats.find((c) => c.slug === category)
 if (!cat) return Astro.rewrite('/404')
 

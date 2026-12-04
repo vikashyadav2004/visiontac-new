@@ -7,7 +7,7 @@ import { asLang, dict } from '@/lib/i18n'
 import { getBlogPage } from '@/lib/wp'
 
 const lang = asLang(Astro.params.lang)
-const [s, t, page] = [await getSettings(lang), dict(lang), await getBlogPage()]
+const [s, t, page] = [await getSettings(lang), dict(lang), await getBlogPage(lang)]
 const title = page?.acf?.hero?.heading || t.blogTitle
 const description = page?.acf?.hero?.description || t.blogSubtitle
 ---

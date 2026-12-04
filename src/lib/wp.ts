@@ -5,6 +5,7 @@
  * from these raw ACF fields into the props the ported UI blocks expect.
  */
 import type { WpAboutPage, WpBlogPage, WpContactPage, WpHomePage } from '@/types/wp'
+import type { Lang } from './i18n'
 
 const BASE = (import.meta.env.WP_API_BASE_URL || 'https://myclientwebsite.com/headless/wp-json/wp/v2').replace(/\/+$/, '')
 
@@ -19,12 +20,24 @@ export class WpFetchError extends Error {
 }
 
 /**
- * GET {WP_API_BASE_URL}/pages?slug=... – the endpoint always returns an
- * array (0 or 1 items) for a slug lookup, matching the three sample
- * responses this client was built from.
+ * GET {WP_API_BASE_URL}/pages?slug=...&lang=... – the endpoint always
+ * returns an array (0 or 1 items) for a slug lookup, matching the three
+ * sample responses this client was built from.
+ *
+ * `lang` is only ever sent for these locally-authored-in-WordPress pages
+ * (Home, About Us, Contact Us, Blog) – see getHomePage/getAboutPage/
+ * getContactPage/getBlogPage below. Products and categories (src/lib/
+ * products.ts) are intentionally left unfiltered by language, as asked.
+ *
+ * This assumes the WordPress site runs a multilingual plugin (Polylang or
+ * WPML) that understands a `lang` query parameter on wp/v2/pages, which is
+ * the standard convention for both. If the live site isn't set up that way
+ * yet, this parameter is simply ignored by WordPress and both languages
+ * keep showing the same (English) content, exactly as before – nothing
+ * breaks either way.
  */
-async function fetchPageBySlug<T>(slug: string): Promise<T | null> {
-  const url = `${BASE}/pages?slug=${encodeURIComponent(slug)}`
+async function fetchPageBySlug<T>(slug: string, lang?: Lang): Promise<T | null> {
+  const url = `${BASE}/pages?slug=${encodeURIComponent(slug)}${lang ? `&lang=${lang}` : ''}`
   let res: Response
   try {
     res = await fetch(url, { headers: { Accept: 'application/json' } })
@@ -57,10 +70,10 @@ export async function fetchJSON<T>(path: string): Promise<T> {
   return (await res.json()) as T
 }
 
-export const getHomePage = () => fetchPageBySlug<WpHomePage>('homepage')
-export const getAboutPage = () => fetchPageBySlug<WpAboutPage>('about-us')
-export const getContactPage = () => fetchPageBySlug<WpContactPage>('contact-us')
-export const getBlogPage = () => fetchPageBySlug<WpBlogPage>('blog')
+export const getHomePage = (lang?: Lang) => fetchPageBySlug<WpHomePage>('homepage', lang)
+export const getAboutPage = (lang?: Lang) => fetchPageBySlug<WpAboutPage>('about-us', lang)
+export const getContactPage = (lang?: Lang) => fetchPageBySlug<WpContactPage>('contact-us', lang)
+export const getBlogPage = (lang?: Lang) => fetchPageBySlug<WpBlogPage>('blog', lang)
 
 /** `enabled` is only ever `false` for an explicitly disabled block/slot – treat a missing flag as enabled. */
 export const isEnabled = (v: { enabled?: boolean } | undefined | null) => v?.enabled !== false

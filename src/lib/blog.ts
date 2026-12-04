@@ -13,6 +13,7 @@
  * category terms) rather than inventing one.
  */
 import type { WpRestCategory, WpRestPost } from '@/types/wp'
+import { DEFAULT_LOCALE, type Lang } from './i18n'
 
 const BASE = (import.meta.env.WP_API_BASE_URL || 'https://myclientwebsite.com/headless/wp-json/wp/v2').replace(/\/+$/, '')
 
@@ -50,12 +51,16 @@ export type MappedPost = {
   readMinutes: number
 }
 
-let categoriesCache: WpRestCategory[] | null = null
+// Cached per language: the blog's post categories can themselves be
+// translated (Polylang/WPML give each language its own category terms).
+const categoriesCache = new Map<Lang, WpRestCategory[]>()
 
-export async function getWpCategories(): Promise<WpRestCategory[]> {
-  if (categoriesCache) return categoriesCache
-  categoriesCache = (await wpFetch<WpRestCategory[]>('/categories?per_page=100&hide_empty=true')) ?? []
-  return categoriesCache
+export async function getWpCategories(lang: Lang = DEFAULT_LOCALE): Promise<WpRestCategory[]> {
+  const cached = categoriesCache.get(lang)
+  if (cached) return cached
+  const categories = (await wpFetch<WpRestCategory[]>(`/categories?per_page=100&hide_empty=true&lang=${lang}`)) ?? []
+  categoriesCache.set(lang, categories)
+  return categories
 }
 
 function mapPost(raw: WpRestPost, categories: WpRestCategory[]): MappedPost {
@@ -77,9 +82,12 @@ function mapPost(raw: WpRestPost, categories: WpRestCategory[]): MappedPost {
   }
 }
 
-export async function getWpPosts(opts: { category?: string; perPage?: number; excludeSlug?: string } = {}): Promise<MappedPost[]> {
-  const categories = await getWpCategories()
-  const params = new URLSearchParams({ _embed: '1', per_page: String(opts.perPage ?? 100) })
+export async function getWpPosts(
+  opts: { category?: string; perPage?: number; excludeSlug?: string } = {},
+  lang: Lang = DEFAULT_LOCALE,
+): Promise<MappedPost[]> {
+  const categories = await getWpCategories(lang)
+  const params = new URLSearchParams({ _embed: '1', per_page: String(opts.perPage ?? 100), lang })
   if (opts.category) {
     const cat = categories.find((c) => c.slug === opts.category)
     if (!cat) return []
@@ -91,11 +99,11 @@ export async function getWpPosts(opts: { category?: string; perPage?: number; ex
   return posts
 }
 
-export async function getWpPost(slug: string): Promise<MappedPost | null> {
-  const categories = await getWpCategories()
-  const rows = await wpFetch<WpRestPost[]>(`/posts?slug=${encodeURIComponent(slug)}&_embed=1`)
+export async function getWpPost(slug: string, lang: Lang = DEFAULT_LOCALE): Promise<MappedPost | null> {
+  const categories = await getWpCategories(lang)
+  const rows = await wpFetch<WpRestPost[]>(`/posts?slug=${encodeURIComponent(slug)}&_embed=1&lang=${lang}`)
   const raw = rows?.[0]
   return raw ? mapPost(raw, categories) : null
 }
 
-export const allWpCategorySlugs = async () => (await getWpCategories()).map((c) => c.slug)
+export const allWpCategorySlugs = async (lang: Lang = DEFAULT_LOCALE) => (await getWpCategories(lang)).map((c) => c.slug)

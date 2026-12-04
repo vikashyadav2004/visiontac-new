@@ -7,7 +7,7 @@ import { mapAboutSections } from '@/lib/about'
 import { asLang } from '@/lib/i18n'
 
 const lang = asLang(Astro.params.lang)
-const page = await getAboutPage()
+const page = await getAboutPage(lang)
 const sections = page ? mapAboutSections(page.acf) : []
 ---
 <LangLayout lang={lang} title={page?.title?.rendered}>
