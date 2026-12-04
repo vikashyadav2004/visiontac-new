@@ -1,22 +1,43 @@
 ---
+/**
+ * `override` lets a page wired to its own API field group (e.g. a product's
+ * product_enquiry.contact_info) supply its own phone/address instead of the
+ * site-wide settings, without changing this component's markup or CSS.
+ */
 import { getSettings } from '@/lib/content'
 import { dict, type Lang } from '@/lib/i18n'
 import Icon from '@/components/Icon.astro'
 
-export interface Props { lang: Lang }
-const { lang } = Astro.props
+export interface ContactOverride {
+  phone_label?: string
+  phone?: string
+  address_label?: string
+  company_name?: string
+  address?: string
+  city?: string
+  country?: string
+}
+
+export interface Props { lang: Lang; override?: ContactOverride | null }
+const { lang, override } = Astro.props
 const s = await getSettings(lang)
 const t = dict(lang)
-const lines = s.address.split('\n').filter(Boolean)
+const phone = override?.phone || s.phone
+const callLabel = override?.phone_label || t.call
+const addressLines = override
+  ? [override.company_name, override.address, [override.city, override.country].filter(Boolean).join(', ')].filter(Boolean)
+  : s.address.split('\n').filter(Boolean)
+const lines = addressLines as string[]
+const visitLabel = override?.address_label || t.visit
 const mapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lines.join(', '))}`
 ---
 <ul class="cd">
-  {s.phone ? (
+  {phone ? (
     <li>
       <Icon name="phone" />
       <div>
-        <small>{t.call}</small>
-        <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a>
+        <small>{callLabel}</small>
+        <a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a>
       </div>
     </li>
   ) : null}
@@ -33,7 +54,7 @@ const mapHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
     <li>
       <Icon name="pin" />
       <div>
-        <small>{t.visit}</small>
+        <small>{visitLabel}</small>
         <a href={mapHref} target="_blank" rel="noopener noreferrer" set:html={lines.map((l) => l.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<br />')} />
       </div>
     </li>

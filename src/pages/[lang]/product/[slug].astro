@@ -67,6 +67,9 @@ const shareImage = mediaUrl(product.seo?.shareImage) || mainImg
             <i></i>
             {t.availability[product.availability || 'onRequest']}
           </span>
+          {(product.facts ?? []).map((f: Any) => (
+            f.url ? <a class="pd-sku" href={f.url} target="_blank" rel="noopener noreferrer">{f.label}: {f.value}</a> : <span class="pd-sku">{f.label}: {f.value}</span>
+          ))}
           {product.showPrice && product.price != null ? (
             <span class="pd-price">
               {onSale ? (
@@ -92,7 +95,7 @@ const shareImage = mediaUrl(product.seo?.shareImage) || mainImg
             <a class="btn o mag" href={lh(lang, `/rental-form?product=${encodeURIComponent(product.name)}`)}>{t.rent}</a>
           ) : null}
           {product.showEnquiryForm !== false ? (
-            <a class="btn o mag" href="#enquiry">{t.getInTouch}</a>
+            <a class="btn o mag" href="#product-enquiry">{t.getInTouch}</a>
           ) : null}
         </div>
         {brochure ? (
@@ -159,17 +162,27 @@ const shareImage = mediaUrl(product.seo?.shareImage) || mainImg
   <RenderBlocks blocks={product.sections} lang={lang} />
 
   {product.showEnquiryForm !== false ? (
-    <section class="gx" id="enquiry">
+    <section class="gx" id="product-enquiry">
       <div class="w">
         <div class="ef2 rv">
           <div class="ef2-side">
-            <span class="tag">{t.getInTouch}</span>
-            <h2>{t.enquiryHeading(product.name)}</h2>
-            <p>{t.enquiryText}</p>
-            <ContactDetails lang={lang} />
+            <span class="tag">{product.enquiry?.eyebrow || t.getInTouch}</span>
+            <h2>{product.enquiry?.heading || t.enquiryHeading(product.name)}</h2>
+            <p>{product.enquiry?.description || t.enquiryText}</p>
+            <ContactDetails lang={lang} override={product.enquiry?.contactInfo} />
           </div>
           <div class="ef2-form">
-            <EnquiryForm type="product" lang={lang} t={{ form: t.form }} product={product.name} />
+            <EnquiryForm
+              type="product"
+              lang={lang}
+              t={{ form: t.form }}
+              product={product.name}
+              fields={product.enquiry?.fields}
+              submitLabel={product.enquiry?.submitLabel}
+              sendingLabel={product.enquiry?.loadingLabel}
+              successMessage={product.enquiry?.successMessage}
+              errorMessage={product.enquiry?.errorMessage}
+            />
           </div>
         </div>
       </div>

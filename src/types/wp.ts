@@ -476,3 +476,273 @@ export interface WpRestCategory {
   name: string
   count: number
 }
+
+/* ------------------------------------------------------------------ */
+/* wp/v2/product_cat (taxonomy) + wp/v2/product (post type)             */
+/* ------------------------------------------------------------------ */
+
+export interface WpProductCatHero {
+  enabled?: boolean
+  heading?: string
+  description?: string
+  background_image?: WpImageField | null
+  background_position?: string
+  overlay_opacity?: number
+  show_grid?: boolean
+  show_breadcrumb?: boolean
+  breadcrumb_home_label?: string
+  breadcrumb_products_label?: string
+  breadcrumb_label?: string
+  show_stats?: boolean
+  show_product_count?: boolean
+  product_count_label?: string
+  show_category_count?: boolean
+  category_count_label?: string
+  product_singular?: string
+  product_plural?: string
+  category_singular?: string
+  category_plural?: string
+}
+
+export interface WpCategoryListing {
+  enabled?: boolean
+  heading?: string
+  description?: string
+  hide_empty?: boolean
+  show_counts?: boolean
+  hide_zero_counts?: boolean
+  show_arrows?: boolean
+  layout?: string
+  sort_by?: string
+  sort_direction?: string
+}
+
+export interface WpCategoryCard {
+  enabled?: boolean
+  heading?: string
+  description?: string
+  show_description?: boolean
+  image?: WpImageField | null
+  image_position?: string
+  overlay_opacity?: number
+  layout?: string
+  display_order?: number
+  show_count?: boolean
+  link_label?: string
+}
+
+export interface WpProductCatAcf {
+  hero?: WpProductCatHero
+  category_listing?: WpCategoryListing
+  category_card?: WpCategoryCard
+}
+
+export interface WpRestProductCat {
+  id: number
+  count: number
+  description: string
+  link: string
+  name: string
+  slug: string
+  taxonomy: string
+  parent: number
+  menu_order?: number
+  acf: WpProductCatAcf
+}
+
+export interface WpProductButton {
+  enabled?: boolean
+  text?: string
+  url?: string
+}
+
+export interface WpProductHero {
+  enabled?: boolean
+  show_breadcrumb?: boolean
+  eyebrow?: string
+  heading?: string
+  subtitle?: string
+  description?: string
+  availability_text?: string
+  secondary_status_text?: string
+  show_gallery?: boolean
+  show_thumbnails?: boolean
+  gallery_background?: string
+  hero_image?: WpImageField | null
+  primary_button?: WpProductButton
+  secondary_button?: WpProductButton
+  tertiary_button?: WpProductButton
+}
+
+export interface WpProductFact {
+  enabled?: boolean
+  label?: string
+  value?: string
+  url?: string
+}
+
+export interface WpProductFacts {
+  enabled?: boolean
+  fact_1?: WpProductFact
+  fact_2?: WpProductFact
+  fact_3?: WpProductFact
+  fact_4?: WpProductFact
+}
+
+export interface WpProductSpec {
+  label?: string
+  value?: string
+}
+
+export interface WpProductOverview {
+  enabled?: boolean
+  eyebrow?: string
+  heading?: string
+  description?: string
+  show_specifications?: boolean
+  specifications_heading?: string
+  specification_1?: WpProductSpec
+  specification_2?: WpProductSpec
+  specification_3?: WpProductSpec
+  specification_4?: WpProductSpec
+  specification_5?: WpProductSpec
+  specification_6?: WpProductSpec
+  specification_7?: WpProductSpec
+  specification_8?: WpProductSpec
+  specification_9?: WpProductSpec
+  specification_10?: WpProductSpec
+  specification_11?: WpProductSpec
+  specification_12?: WpProductSpec
+}
+
+export interface WpProductIntroduction {
+  enabled?: boolean
+  heading?: string
+  description?: string
+}
+
+export interface WpFeatureSection {
+  enabled?: boolean
+  heading?: string
+  description?: string
+  image?: WpImageField | null
+  image_alt?: string
+  image_position?: 'left' | 'right'
+}
+
+export interface WpProductFeatureSections {
+  enabled?: boolean
+  section_1?: WpFeatureSection
+  section_2?: WpFeatureSection
+  section_3?: WpFeatureSection
+}
+
+export interface WpTechnologyItem {
+  enabled?: boolean
+  title?: string
+  description?: string
+}
+
+export interface WpProductTechnologies {
+  enabled?: boolean
+  heading?: string
+  description?: string
+  show_download_button?: boolean
+  download_button_text?: string
+  datasheet?: WpImageField | null
+  brochure?: WpImageField | null
+  manual?: WpImageField | null
+  technology_1?: WpTechnologyItem
+  technology_2?: WpTechnologyItem
+  technology_3?: WpTechnologyItem
+  technology_4?: WpTechnologyItem
+  technology_5?: WpTechnologyItem
+  technology_6?: WpTechnologyItem
+}
+
+export interface WpHighlightCard {
+  enabled?: boolean
+  title?: string
+  description?: string
+  icon?: WpImageField | null
+}
+
+export interface WpProductHighlights {
+  enabled?: boolean
+  heading?: string
+  description?: string
+  background_color?: string
+  card_1?: WpHighlightCard
+  card_2?: WpHighlightCard
+  card_3?: WpHighlightCard
+  card_4?: WpHighlightCard
+}
+
+export interface WpProductEnquiry {
+  enabled?: boolean
+  eyebrow?: string
+  heading?: string
+  description?: string
+  contact_info?: {
+    phone_label?: string
+    phone?: string
+    address_label?: string
+    company_name?: string
+    address?: string
+    city?: string
+    country?: string
+  }
+  form?: {
+    enabled?: boolean
+    fields?: {
+      name?: { label?: string; placeholder?: string; required?: boolean }
+      company?: { label?: string; placeholder?: string; required?: boolean }
+      email?: { label?: string; placeholder?: string; required?: boolean }
+      phone?: { label?: string; placeholder?: string; required?: boolean }
+      message?: { label?: string; placeholder?: string; required?: boolean }
+    }
+    submit_text?: string
+    loading_message?: string
+    success_message?: string
+    error_message?: string
+    include_product_reference?: boolean
+  }
+}
+
+export interface WpRelatedProducts {
+  enabled?: boolean
+  heading?: string
+  source?: string
+  products?: number[] | null
+  limit?: number
+  button_text?: string
+}
+
+export interface WpProductAcf {
+  product_hero?: WpProductHero
+  product_facts?: WpProductFacts
+  product_overview?: WpProductOverview
+  product_introduction?: WpProductIntroduction
+  product_feature_sections?: WpProductFeatureSections
+  product_technologies?: WpProductTechnologies
+  product_highlights?: WpProductHighlights
+  product_enquiry?: WpProductEnquiry
+  related_products?: WpRelatedProducts
+}
+
+export interface WpRestProduct {
+  id: number
+  slug: string
+  date: string
+  title: WpRendered
+  content: WpRendered
+  excerpt: WpRendered
+  featured_media: number
+  product_brand: number[]
+  product_cat: number[]
+  product_tag: number[]
+  acf: WpProductAcf
+  _embedded?: {
+    'wp:featuredmedia'?: { source_url?: string; alt_text?: string }[]
+  }
+}

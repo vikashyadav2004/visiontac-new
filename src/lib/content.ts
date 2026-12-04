@@ -3,11 +3,12 @@
  * shape. Pages and components only talk to this file, so the content could
  * later move to a CMS (Strapi, Sanity…) by changing this file alone.
  */
-import { categories as rawCategories, partners as rawPartners, sentry, simpleProducts } from '@/data/catalog'
+import { partners as rawPartners } from '@/data/catalog'
 import { events as rawEvents, global, pages as rawPages } from '@/data/site'
 import { postCategories, posts as rawPosts, type PostCategory } from '@/data/posts'
 import { design } from '@/data/design'
 import { img } from '@/data/helpers'
+import { getWpCategories, getWpProduct, getWpProducts } from './products'
 import { DEFAULT_LOCALE, LOCALES, type Lang } from './i18n'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -41,30 +42,8 @@ export type Settings = Awaited<ReturnType<typeof getSettings>>
 /* ---------- Design & Colours ---------- */
 export const getDesign = async () => design
 
-/* ---------- Categories ---------- */
-type RawCat = (typeof rawCategories)[number] & { children?: Any[] }
-
-const flatCategories = (() => {
-  const out: Any[] = []
-  let order = 0
-  const walk = (c: RawCat, parent: string | null) => {
-    out.push({ raw: c, parent, sortOrder: order++ })
-    for (const k of c.children ?? []) walk(k, c.slug)
-  }
-  for (const c of rawCategories as RawCat[]) walk(c, null)
-  return out
-})()
-
-export const getCategories = async (lang: Lang): Promise<Any[]> =>
-  flatCategories.map(({ raw, parent, sortOrder }) => ({
-    documentId: raw.slug,
-    slug: raw.slug,
-    ...pick(raw as Any, lang),
-    image: raw.image ? img(raw.image) : null,
-    heroImage: (raw as Any).heroImage ? img((raw as Any).heroImage) : null,
-    parent: parent ? { documentId: parent } : null,
-    sortOrder,
-  }))
+/* ---------- Categories (live from WordPress's product_cat taxonomy, see src/lib/products.ts) ---------- */
+export const getCategories = async (lang: Lang): Promise<Any[]> => getWpCategories(lang)
 
 /** Categories as a tree (top level, each with .kids). */
 export async function getCategoryTree(lang: Lang): Promise<Any[]> {
@@ -90,67 +69,17 @@ export const categoryHref = (chain: Any[]) => `/products/${chain.map((c) => c.sl
 
 /** Number of products in each category, including its sub-categories. */
 export async function categoryCounts(lang: Lang): Promise<Record<string, number>> {
-  const all = await getCategories(lang)
+  const [all, products] = await Promise.all([getCategories(lang), getWpProducts(lang)])
   const desc = (slug: string): string[] => [slug, ...all.filter((c) => c.parent?.documentId === slug).flatMap((c) => desc(c.slug))]
   const out: Record<string, number> = {}
   for (const c of all) {
     const set = new Set(desc(c.slug))
-    out[c.slug] = productList.filter((p) => (p.categories ?? []).some((x: string) => set.has(x))).length
+    out[c.slug] = products.filter((p) => (p.categories ?? []).some((cat: Any) => set.has(cat.slug))).length
   }
   return out
 }
 
-/* ---------- Products ---------- */
-const productList: Any[] = [
-  {
-    ...sentry,
-    sortOrder: 0,
-  },
-  ...simpleProducts.map(([slug, name, brand, image, cats, en, fr, featured], i) => ({
-    slug,
-    name,
-    brand,
-    image,
-    categories: cats,
-    featured: Boolean(featured),
-    canRent: false,
-    en: { shortDescription: en },
-    fr: { shortDescription: fr },
-    sortOrder: i + 1,
-  })),
-]
-
-function toProduct(raw: Any, lang: Lang) {
-  const tr = pick(raw, lang) ?? {}
-  return {
-    documentId: raw.slug,
-    slug: raw.slug,
-    name: raw.name,
-    brand: raw.brand || '',
-    sku: raw.sku || '',
-    image: raw.image ? img(raw.image, raw.name) : null,
-    gallery: (raw.gallery ?? []).map((f: string) => img(f, raw.name)),
-    categories: (raw.categories ?? []).map((s: string) => ({ documentId: s, slug: s })),
-    price: raw.price ?? null,
-    salePrice: raw.salePrice ?? null,
-    showPrice: Boolean(raw.showPrice),
-    availability: raw.availability ?? 'onRequest',
-    canQuote: raw.canQuote !== false,
-    canRent: Boolean(raw.canRent),
-    featured: Boolean(raw.featured),
-    showEnquiryForm: raw.showEnquiryForm !== false,
-    brochure: raw.brochure ?? null,
-    related: [],
-    sortOrder: raw.sortOrder ?? 0,
-    tagline: tr.tagline ?? '',
-    shortDescription: tr.shortDescription ?? '',
-    description: tr.description ?? [],
-    specs: tr.specs ?? [],
-    sections: tr.sections ?? [],
-    seo: tr.seo ?? null,
-  }
-}
-
+/* ---------- Products (live from WordPress's `product` post type, see src/lib/products.ts) ---------- */
 export type ProductQuery = {
   category?: string
   featured?: boolean
@@ -162,17 +91,16 @@ export type ProductQuery = {
 }
 
 export async function getProducts(lang: Lang, opts: ProductQuery = {}): Promise<{ items: Any[]; total: number; pageCount: number }> {
-  let list = productList.map((p) => toProduct(p, lang))
-  if (opts.category) list = list.filter((p) => p.categories.some((c: Any) => c.slug === opts.category))
+  let list = await getWpProducts(lang, { category: opts.category })
   if (opts.featured) list = list.filter((p) => p.featured)
   if (opts.slugs) list = list.filter((p) => opts.slugs!.includes(p.slug))
   if (opts.q) {
     const q = opts.q.toLowerCase()
     list = list.filter((p) => [p.name, p.shortDescription, p.brand, p.tagline].some((s) => String(s).toLowerCase().includes(q)))
   }
-  if (opts.sort === 'name:asc') list.sort((a, b) => a.name.localeCompare(b.name))
-  else if (opts.sort === 'createdAt:desc') list.sort((a, b) => b.sortOrder - a.sortOrder)
-  else list.sort((a, b) => a.sortOrder - b.sortOrder)
+  if (opts.sort === 'name:asc') list = [...list].sort((a, b) => a.name.localeCompare(b.name))
+  else if (opts.sort === 'createdAt:desc') list = [...list].sort((a, b) => b.sortOrder - a.sortOrder)
+  else list = [...list].sort((a, b) => a.sortOrder - b.sortOrder)
 
   const pageSize = opts.pageSize ?? 12
   const page = opts.page ?? 1
@@ -184,27 +112,27 @@ export async function getProducts(lang: Lang, opts: ProductQuery = {}): Promise<
 }
 
 export async function getProduct(slug: string, lang: Lang) {
-  const raw = productList.find((p) => p.slug === slug)
-  return { data: raw ? toProduct(raw, lang) : null }
+  return { data: await getWpProduct(slug, lang) }
 }
 
-export const allProductSlugs = () => productList.map((p) => p.slug)
+export const allProductSlugs = async () => (await getWpProducts(DEFAULT_LOCALE)).map((p) => p.slug)
 
 /* ---------- Pages ---------- */
 /** Fills in references inside sections (e.g. the hero's featured product slug). */
-function resolveSections(sections: Any[], lang: Lang) {
+async function resolveSections(sections: Any[], lang: Lang) {
+  const needsProducts = sections.some((b) => (b.__component === 'blocks.hero' && typeof b.featuredProduct === 'string') || (b.__component === 'blocks.products' && Array.isArray(b.selected)))
+  const products = needsProducts ? await getWpProducts(lang) : []
+  const bySlug = (slug: string) => products.find((p) => p.slug === slug) ?? null
   return sections.map((b) => {
     if (b.__component === 'blocks.hero' && typeof b.featuredProduct === 'string') {
-      const raw = productList.find((p) => p.slug === b.featuredProduct)
-      return { ...b, featuredProduct: raw ? toProduct(raw, lang) : null }
+      return { ...b, featuredProduct: bySlug(b.featuredProduct) }
     }
     if (b.__component === 'blocks.products' && Array.isArray(b.selected)) {
       return {
         ...b,
         selected: b.selected
-          .map((s: Any) => productList.find((p) => p.slug === (typeof s === 'string' ? s : s.slug)))
-          .filter(Boolean)
-          .map((p: Any) => toProduct(p, lang)),
+          .map((s: Any) => bySlug(typeof s === 'string' ? s : s.slug))
+          .filter(Boolean),
       }
     }
     if (b.__component === 'blocks.products' && typeof b.category === 'string') {
@@ -218,7 +146,7 @@ export async function getPage(slug: string, lang: Lang) {
   const raw = (rawPages as Any)[slug]
   const tr = pick(raw, lang)
   if (!tr) return { data: null }
-  return { data: { documentId: slug, slug, title: tr.title, seo: tr.seo ?? null, sections: resolveSections(tr.sections ?? [], lang) } }
+  return { data: { documentId: slug, slug, title: tr.title, seo: tr.seo ?? null, sections: await resolveSections(tr.sections ?? [], lang) } }
 }
 
 export const allPageSlugs = () => Object.keys(rawPages)

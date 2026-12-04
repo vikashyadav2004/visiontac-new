@@ -38,6 +38,25 @@ async function fetchPageBySlug<T>(slug: string): Promise<T | null> {
   return Array.isArray(data) && data.length ? data[0] : null
 }
 
+/**
+ * GET {WP_API_BASE_URL}{path} – a generic JSON fetch used by the product /
+ * product_cat wiring (src/lib/products.ts), which needs full collection
+ * responses (arrays), not just the single-slug page lookup above.
+ */
+export async function fetchJSON<T>(path: string): Promise<T> {
+  const url = `${BASE}${path}`
+  let res: Response
+  try {
+    res = await fetch(url, { headers: { Accept: 'application/json' } })
+  } catch (e) {
+    throw new WpFetchError(`Could not reach the WordPress API at ${url}: ${(e as Error).message}`, path)
+  }
+  if (!res.ok) {
+    throw new WpFetchError(`WordPress API returned ${res.status} for ${url}`, path)
+  }
+  return (await res.json()) as T
+}
+
 export const getHomePage = () => fetchPageBySlug<WpHomePage>('homepage')
 export const getAboutPage = () => fetchPageBySlug<WpAboutPage>('about-us')
 export const getContactPage = () => fetchPageBySlug<WpContactPage>('contact-us')

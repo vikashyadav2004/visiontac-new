@@ -23,7 +23,11 @@ async function resolve(lang: Lang, path: string[]) {
 
 const lang = asLang(Astro.params.lang)
 const pathParam = Astro.params.path
-const path = Array.isArray(pathParam) ? pathParam : pathParam ? [pathParam] : []
+// In SSR (no getStaticPaths), Astro's rest parameter comes back as a single
+// "a/b/c" string, not an array, so a 2+ segment category path (e.g.
+// /products/cbrne-detection/biological-detection-identification) must be
+// split on "/" here or every subcategory link 404s.
+const path = Array.isArray(pathParam) ? pathParam : pathParam ? pathParam.split('/').filter(Boolean) : []
 const t = dict(lang)
 const r = await resolve(lang, path)
 if (!r) return Astro.rewrite('/404')
